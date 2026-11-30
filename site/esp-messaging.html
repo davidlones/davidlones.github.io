@@ -46,6 +46,7 @@
 <p>Prepared tokens expire after two minutes. An in-window replay returns the same receipt. Duplicate normalized messages and options within that window resolve to the original receipt. New submissions are limited to three per client and five per device per minute, with one delivery in flight. Preparation is limited to eight per client and 60 per device per minute.</p>
 <p>Server acceptance means SOL recorded the submission. A firmware ACK confirms the device handled the command. Physical LCD visibility requires a person or camera. On compatible firmware, the receipt reports expiration or button dismissal when the device sends the matching event. A short press while an acknowledgment-requested message is visible both dismisses it and acknowledges it.</p>
 <p>Public controls include display, LED, animation, media and D20 operations. Reboot, power configuration, and external-port administration require a signed-in Unified Clock session.</p>
+<p>The portal reports the SOL connection separately from the D20's Bluetooth state. The LCD's <code>D20+</code> indicates a verified die link. The <a href="/sol-tdongle.html#pixels">T-Dongle project guide</a> explains these indicators and how offline rolls synchronize.</p>
 <p><a href="/api-reference.md#public-esp-messaging">API reference</a> · <a href="/esp-messaging-openapi.json">OpenAPI</a> · <a href="/esp-messaging-service.json">Service discovery JSON</a></p>
 </section>
 </main></body></html>

@@ -200,6 +200,15 @@ two history URLs for browsing. Pass the returned `nextBefore` as `before`
 with the same node to page backward. Notification history contains submissions
 made through the public message handler.
 
+Use `nodes[].connected` for the current SOL session. The last reported
+Bluetooth state is in `nodes[].last_telemetry.pixels.state`. Check the node's
+`last_seen` with that snapshot, especially when the SOL session is down.
+Firmware that reports `last_telemetry.network_diagnostics` includes per-boot
+Wi-Fi and SOL session counters. Use the boot ID to compare those counters.
+`diceSummaries` contains confirmed SOL totals. A dongle can display
+provisional `LOCAL` totals during a SOL outage while its Bluetooth link is up.
+[T-Dongle Home and roll guide](https://sol.system42.one/sol-tdongle.html#pixels)
+
 `POST /unified-clock/esp/api/controls` accepts the existing `deviceId`,
 `command` and `payload` envelope for public display, LED, animation and D20
 commands. Public state exposes their names in `supportedCommands`. Use

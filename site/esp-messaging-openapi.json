@@ -731,6 +731,7 @@
       "get": {
         "operationId": "getPublicEspState",
         "summary": "Read live public node state and summary",
+        "description": "Node connection refers to the SOL session. The last reported Pixels Bluetooth state appears separately under last_telemetry.pixels.state when available. The roll totals contain confirmed SOL archive data.",
         "security": [],
         "x-openai-isConsequential": false,
         "responses": {
