@@ -6,8 +6,9 @@ This repository preserves the earlier experiments and tracks the reviewed public
 
 The [live ESP Device portal](https://sol.system42.one/e) displays five recent
 confirmed SOL rolls and the systemwide archive totals. The
-[Sol T-Dongle project article](site/sol-tdongle.html) links to the live portal,
-the signed-in Unified Clock view, and the archived source download.
+[Sol T-Dongle project article](site/sol-tdongle.html) explains the separate SOL
+and Bluetooth indicators, offline roll capture, and replay. It links to the
+live portal, signed-in Unified Clock view, and historical 0.7.3 source release.
 
 ## Authoritative files
 
