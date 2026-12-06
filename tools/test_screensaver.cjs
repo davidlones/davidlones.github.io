@@ -72,8 +72,20 @@ const name = 'shouldAutostartLatchedScreensaverAudio';
 const start = shell.indexOf('  function ' + name + '(');
 const end = shell.indexOf('\n  }', start) + 4;
 const state = {broadcastMode: false, localAudioUrl: '', musicScreensaverPendingAutostart: false, musicScreensaverForcedStartedPlayback: false};
-const retry = vm.runInNewContext('(' + shell.slice(start, end) + ')', {assistantState: state});
+let narrationPlaying = false;
+let pageAudioSource = null;
+const retry = vm.runInNewContext('(' + shell.slice(start, end) + ')', {
+  assistantState: state,
+  isAssistantSpeechAudioPlaying: () => narrationPlaying,
+  currentManagedPageAudioSource: () => pageAudioSource,
+});
 assert.equal(retry(), true);
+pageAudioSource = { active: true };
+assert.equal(retry(), false, 'latching preserves article and iframe audio');
+pageAudioSource = null;
+narrationPlaying = true;
+assert.equal(retry(), false, 'latching preserves the current assistant narration');
+narrationPlaying = false;
 state.localAudioUrl = '/audio/assistant-default-hold-loop-a.mp3';
 assert.equal(retry(), false, 'do not replace user-selected audio');
 state.musicScreensaverPendingAutostart = true;

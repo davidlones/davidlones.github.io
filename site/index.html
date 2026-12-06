@@ -1169,6 +1169,7 @@
   .viewer .source-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
     margin: 10px 0 12px;
   }
@@ -1185,6 +1186,9 @@
     font: inherit;
   }
   .viewer .source-action:hover { background: #d6d6d6; }
+  .viewer .source-action[hidden] { display: none; }
+  .viewer [data-reader-narration] { max-width: 100%; }
+  .viewer .post-narration-current { background: #ffeb91; color: #111; }
   .viewer .source-caption {
     margin: 0 0 14px;
     font-size: 12px;
@@ -3833,7 +3837,7 @@
     assistantPageAudio.muted = false;
     assistantPageAudio.volume = 1;
     assistantVisualizer.setMediaMuted?.(assistantPageAudio, true);
-    if (clearSource) {
+    if (clearSource && assistantPageAudio.hasAttribute('src')) {
       assistantPageAudio.currentTime = 0;
       assistantPageAudio.removeAttribute('src');
       assistantPageAudio.load();
@@ -3861,7 +3865,6 @@
     if (!assistantPageAudio) return;
     const src = String(bridge?.src || '').trim();
     const active = Boolean(bridge?.active);
-    const targetTime = Math.max(0, Number(bridge?.currentTime || 0));
     const paused = Boolean(bridge?.paused);
     const playbackRate = Math.max(0.25, Math.min(4, Number(bridge?.playbackRate || 1) || 1));
     if (!active || !src) {
@@ -3871,10 +3874,13 @@
     if (assistantState.pageAudioMirrorSyncing) return;
     assistantState.pageAudioMirrorSyncing = true;
     try {
-      await assistantVisualizer.unlock();
+      if (!await assistantVisualizer.unlock()) return;
+      const current = currentManagedPageAudioSource();
+      if (current?.win !== bridge.win || current.src !== src) return;
+      const targetTime = current.currentTime;
       const audible = Boolean(assistantState.pageAudioMirrorAudible);
       assistantPageAudio.muted = false;
-      assistantPageAudio.volume = audible ? 1 : 1;
+      assistantPageAudio.volume = 1;
       assistantVisualizer.setMediaMuted?.(assistantPageAudio, !audible);
       if (assistantPageAudio.src !== src) {
         assistantPageAudio.src = src;
@@ -3892,7 +3898,8 @@
       } else {
         assistantPageAudio.addEventListener('loadedmetadata', () => {
           try {
-            assistantPageAudio.currentTime = targetTime;
+            const latest = currentManagedPageAudioSource();
+            if (latest?.src === src && latest.win === bridge.win) assistantPageAudio.currentTime = latest.currentTime;
           } catch {}
         }, { once: true });
       }
@@ -3909,6 +3916,10 @@
       assistantState.pageAudioMirrorSyncing = false;
     }
   }
+
+  window.solUnlockPageAudioVisualizer = () => {
+    void assistantVisualizer.unlock();
+  };
 
   function setAssistantPageAudioMirrorAudible(active, options = {}) {
     assistantState.pageAudioMirrorAudible = Boolean(active);
@@ -3972,24 +3983,25 @@
   function managedWindowPlayingMedia(win) {
     if (!isPageAudioEligibleWindow(win)) return null;
     const frame = win.querySelector('iframe.doc-frame');
-    if (!frame?.contentWindow) return null;
     try {
-      const doc = frame.contentWindow.document;
-      const mediaEls = Array.from(doc.querySelectorAll('audio, video'));
-      const playing = mediaEls.find((mediaEl) => {
-        const src = String(mediaEl.currentSrc || mediaEl.src || '').trim();
-        if (!src) return false;
-        if (mediaEl.paused || mediaEl.ended) return false;
-        if (mediaEl.muted) return false;
-        if (Number(mediaEl.volume || 0) <= 0) return false;
-        return true;
-      });
+      const mediaEls = frame
+        ? frame.contentDocument?.querySelectorAll('audio, video') || []
+        : win.querySelectorAll('audio[data-reader-narration]');
+      const playing = Array.from(mediaEls).find(mediaEl =>
+        (mediaEl.currentSrc || mediaEl.src) && !mediaEl.paused && !mediaEl.ended &&
+        !mediaEl.muted && mediaEl.volume > 0);
       if (!playing) return null;
+      const mediaSrc = playing.currentSrc || playing.src;
+      const mirrorSrc = playing.dataset.pageAudioSrc
+        ? new URL(playing.dataset.pageAudioSrc, playing.baseURI)
+        : null;
+      const src = mirrorSrc?.origin === window.location.origin && /^https?:$/.test(mirrorSrc.protocol)
+        ? mirrorSrc.href : mediaSrc;
       return {
         win,
         frame,
         active: true,
-        src: String(playing.currentSrc || playing.src || '').trim(),
+        src,
         level: Math.max(0.12, Math.min(1, Number(playing.volume || 0.35))),
         currentTime: Math.max(0, Number(playing.currentTime || 0)),
         playbackRate: Math.max(0.25, Math.min(4, Number(playing.playbackRate || 1) || 1)),
@@ -4008,7 +4020,7 @@
         return bridgeState;
       }
       const nativeMedia = managedWindowPlayingMedia(win);
-      if (nativeMedia?.src) {
+      if (nativeMedia) {
         return nativeMedia;
       }
       if (bridgeState && bridgeState.level > 0.012) {
@@ -4024,7 +4036,8 @@
       clearPageAudioReactive(true);
       return;
     }
-    const mirrorAnalyzing = isMediaElementActivelyPlaying(assistantPageAudio) && assistantPageAudio.readyState >= 2;
+    const mirrorAnalyzing = source.src === assistantPageAudio.currentSrc &&
+      isMediaElementActivelyPlaying(assistantPageAudio) && assistantPageAudio.readyState >= 2;
     if (mirrorAnalyzing) {
       assistantVisualizer.setExternalLevel?.(0, false);
       const measuredLevel = Number(assistantVisualizer.getCurrentLevel?.() || 0);
@@ -4573,7 +4586,9 @@
   }
 
   function shouldAutostartLatchedScreensaverAudio() {
-    return !assistantState.broadcastMode && (!assistantState.localAudioUrl
+    return !assistantState.broadcastMode &&
+      !isAssistantSpeechAudioPlaying() && !currentManagedPageAudioSource() &&
+      (!assistantState.localAudioUrl
       || (assistantState.musicScreensaverPendingAutostart && assistantState.musicScreensaverForcedStartedPlayback));
   }
 
@@ -5291,12 +5306,13 @@
     return isAssistantBedAudioPlaying() || isAssistantSpeechAudioPlaying();
   }
 
-  function buildAssistantSpeechUrl(text) {
+  function buildAssistantSpeechUrl(text, voice = '') {
     const normalizedText = String(text || '').trim();
     if (!normalizedText) return '';
     const url = new URL(ASSISTANT_CHAT_SPEAK_URL, window.location.origin);
     url.searchParams.set('text', normalizedText);
     url.searchParams.set('session', assistantState.session);
+    if (voice) url.searchParams.set('voice', voice);
     return url.toString();
   }
 
@@ -5309,10 +5325,14 @@
     return entry;
   }
 
-  function getAssistantSpeechCacheUrl(text) {
+  function assistantSpeechCacheKey(text, voice = '') {
+    return voice ? `${voice}\u0000${text}` : text;
+  }
+
+  function getAssistantSpeechCacheUrl(text, voice = '') {
     const normalizedText = String(text || '').trim();
     if (!normalizedText) return '';
-    return touchAssistantSpeechCacheEntry(normalizedText)?.url || '';
+    return touchAssistantSpeechCacheEntry(assistantSpeechCacheKey(normalizedText, voice))?.url || '';
   }
 
   function isRevocableAssistantSpeechUrl(url) {
@@ -5335,10 +5355,11 @@
     }
   }
 
-  function setAssistantSpeechCacheUrl(text, url) {
+  function setAssistantSpeechCacheUrl(text, url, voice = '') {
     const normalizedText = String(text || '').trim();
     if (!normalizedText || !url) return url;
-    const existing = assistantState.speechCache.get(normalizedText);
+    const key = assistantSpeechCacheKey(normalizedText, voice);
+    const existing = assistantState.speechCache.get(key);
     if (
       existing?.url &&
       existing.url !== url &&
@@ -5347,7 +5368,7 @@
     ) {
       URL.revokeObjectURL(existing.url);
     }
-    assistantState.speechCache.set(normalizedText, {
+    assistantState.speechCache.set(key, {
       text: normalizedText,
       url,
       lastUsedAt: Date.now(),
@@ -5391,32 +5412,33 @@
     return firstChunk ? prefetchAssistantSpeech(firstChunk) : '';
   }
 
-  async function prefetchAssistantSpeech(text) {
+  async function prefetchAssistantSpeech(text, voice = '') {
     const normalizedText = String(text || '').trim();
     if (!normalizedText) return '';
-    const cachedUrl = getAssistantSpeechCacheUrl(normalizedText);
+    const key = assistantSpeechCacheKey(normalizedText, voice);
+    const cachedUrl = getAssistantSpeechCacheUrl(normalizedText, voice);
     if (cachedUrl) {
-      assistantState.prefetchedSpeechText = normalizedText;
+      assistantState.prefetchedSpeechText = key;
       assistantState.prefetchedSpeechUrl = cachedUrl;
       assistantState.prefetchedSpeechObjectUrl = cachedUrl;
       return cachedUrl;
     }
-    if (assistantState.prefetchedSpeechUrl && assistantState.prefetchedSpeechText === normalizedText) {
+    if (assistantState.prefetchedSpeechUrl && assistantState.prefetchedSpeechText === key) {
       return assistantState.prefetchedSpeechUrl;
     }
-    if (assistantState.prefetchedSpeechPromise && assistantState.prefetchedSpeechText === normalizedText) {
+    if (assistantState.prefetchedSpeechPromise && assistantState.prefetchedSpeechText === key) {
       return assistantState.prefetchedSpeechPromise;
     }
     clearAssistantPrefetchedSpeech();
-    assistantState.prefetchedSpeechText = normalizedText;
+    assistantState.prefetchedSpeechText = key;
     if (ASSISTANT_NATIVE_SPEECH_OUTPUT) {
-      const directUrl = setAssistantSpeechCacheUrl(normalizedText, buildAssistantSpeechUrl(normalizedText));
+      const directUrl = setAssistantSpeechCacheUrl(normalizedText, buildAssistantSpeechUrl(normalizedText, voice), voice);
       assistantState.prefetchedSpeechUrl = directUrl;
       assistantState.prefetchedSpeechObjectUrl = directUrl;
       return directUrl;
     }
     const requestPromise = (async () => {
-      const response = await fetch(buildAssistantSpeechUrl(normalizedText), { cache: 'no-store' });
+      const response = await fetch(buildAssistantSpeechUrl(normalizedText, voice), { cache: 'no-store' });
       if (!response.ok) {
         throw new Error(`Voice request failed (${response.status})`);
       }
@@ -5425,15 +5447,12 @@
         throw new Error('Voice returned empty audio.');
       }
       const objectUrl = URL.createObjectURL(blob);
-      if (assistantState.prefetchedSpeechText !== normalizedText) {
-        URL.revokeObjectURL(objectUrl);
-        return assistantState.prefetchedSpeechUrl || '';
+      if (assistantState.prefetchedSpeechText === key) {
+        revokeAssistantPrefetchedSpeechUrl();
+        assistantState.prefetchedSpeechUrl = objectUrl;
+        assistantState.prefetchedSpeechObjectUrl = objectUrl;
       }
-      revokeAssistantPrefetchedSpeechUrl();
-      const cachedObjectUrl = setAssistantSpeechCacheUrl(normalizedText, objectUrl);
-      assistantState.prefetchedSpeechUrl = cachedObjectUrl;
-      assistantState.prefetchedSpeechObjectUrl = cachedObjectUrl;
-      return cachedObjectUrl;
+      return setAssistantSpeechCacheUrl(normalizedText, objectUrl, voice);
     })();
     assistantState.prefetchedSpeechPromise = requestPromise;
     try {
@@ -5448,37 +5467,39 @@
   async function ensureAssistantSpeechCached(text, options = {}) {
     const normalizedText = String(text || '').trim();
     if (!normalizedText) return '';
-    const cachedUrl = getAssistantSpeechCacheUrl(normalizedText);
+    const voice = options.voice;
+    const key = assistantSpeechCacheKey(normalizedText, voice);
+    const cachedUrl = getAssistantSpeechCacheUrl(normalizedText, voice);
     if (cachedUrl) {
       assistantState.pendingSpeechUrl = cachedUrl;
-      assistantState.pendingSpeechText = normalizedText;
+      assistantState.pendingSpeechText = key;
       return cachedUrl;
     }
-    if (assistantState.prefetchedSpeechUrl && assistantState.prefetchedSpeechText === normalizedText) {
+    if (assistantState.prefetchedSpeechUrl && assistantState.prefetchedSpeechText === key) {
       assistantState.pendingSpeechUrl = assistantState.prefetchedSpeechUrl;
-      assistantState.pendingSpeechText = normalizedText;
+      assistantState.pendingSpeechText = key;
       return assistantState.prefetchedSpeechUrl;
     }
-    if (assistantState.prefetchedSpeechPromise && assistantState.prefetchedSpeechText === normalizedText) {
+    if (assistantState.prefetchedSpeechPromise && assistantState.prefetchedSpeechText === key) {
       const url = await assistantState.prefetchedSpeechPromise;
       assistantState.pendingSpeechUrl = url;
-      assistantState.pendingSpeechText = normalizedText;
+      assistantState.pendingSpeechText = key;
       return url;
     }
-    if (assistantState.pendingSpeechUrl && assistantState.pendingSpeechText === normalizedText) {
+    if (assistantState.pendingSpeechUrl && assistantState.pendingSpeechText === key) {
       return assistantState.pendingSpeechUrl;
     }
     if (options.announceStatus !== false) {
       setAssistantStatus('Starting voice stream');
     }
-    const requestPromise = prefetchAssistantSpeech(normalizedText);
+    const requestPromise = prefetchAssistantSpeech(normalizedText, voice);
     assistantState.pendingSpeechPromise = requestPromise;
     assistantState.pendingSpeechUrl = '';
-    assistantState.pendingSpeechText = normalizedText;
-    assistantState.pendingSpeechRequestText = normalizedText;
+    assistantState.pendingSpeechText = key;
+    assistantState.pendingSpeechRequestText = key;
     try {
       const url = await requestPromise;
-      assistantState.pendingSpeechUrl = url;
+      if (assistantState.pendingSpeechPromise === requestPromise) assistantState.pendingSpeechUrl = url;
       return url;
     } finally {
       if (assistantState.pendingSpeechPromise === requestPromise) {
@@ -5494,7 +5515,8 @@
     const normalizedText = String(text || '').trim();
     if (!normalizedText) return;
     const url = await ensureAssistantSpeechCached(normalizedText, options);
-    if (!url || assistantState.closed) return;
+    if (!url || assistantState.closed ||
+        (options.sequenceToken !== undefined && options.sequenceToken !== assistantState.speechSequenceToken)) return;
     const screensaver = Boolean(options.screensaver);
     const playbackUrl = options.reverseAudio ? await reversedAudioUrl(url) : url;
     if (!playbackUrl || assistantState.closed) return;
@@ -5546,7 +5568,8 @@
       assistantState.closed ||
       assistantState.playbackPaused
     ) return;
-    const nextChunk = speechQueueText(assistantState.speechQueue[assistantState.speechQueueIndex + 1] || '');
+    const nextEntry = assistantState.speechQueue[assistantState.speechQueueIndex + 1];
+    const nextChunk = speechQueueText(nextEntry);
     const total = assistantState.speechQueue.length;
     const index = assistantState.speechQueueIndex;
     const entry = assistantState.speechQueue[index] || '';
@@ -5571,18 +5594,23 @@
       await playAssistantSpeech(chunk, {
         ...options,
         announceStatus: false,
+        sequenceToken: token,
+        voice: entry?.voice || options.voice,
+        force: Boolean(options.force || entry?.force),
         reverseAudio: Boolean(options.reverseAudio || entry?.reverseAudio),
         screensaver: Boolean(options.screensaver || entry?.screensaver),
       });
       // Start the current audio before warming the next serialized synthesis.
       if (nextChunk && token === assistantState.speechSequenceToken) {
-        void prefetchAssistantSpeech(nextChunk).catch(() => {});
+        void prefetchAssistantSpeech(nextChunk, nextEntry?.voice || options.voice).catch(() => {});
       }
     } catch (error) {
-      cancelAssistantSpeechSequence({ pauseAudio: true });
-      handleAssistantVoiceError(error, { manual: true });
+      if (token === assistantState.speechSequenceToken) {
+        cancelAssistantSpeechSequence({ pauseAudio: true });
+        handleAssistantVoiceError(error, { manual: true });
+      }
     } finally {
-      assistantState.speechPlaybackPending = false;
+      if (token === assistantState.speechSequenceToken) assistantState.speechPlaybackPending = false;
     }
   }
 
@@ -5618,7 +5646,9 @@
     const chunks = splitAssistantSpeechText(text, options.maxChunkChars || 1500);
     if (!chunks.length) return;
     cancelAssistantSpeechSequence({ pauseAudio: true });
-    assistantState.speechQueue = chunks;
+    assistantState.speechQueue = options.voice
+      ? chunks.map(text => ({ text, voice: options.voice, force }))
+      : chunks;
     assistantState.speechQueueIndex = 0;
     assistantState.speechQueueOpen = false;
     const token = assistantState.speechSequenceToken;
@@ -6921,6 +6951,7 @@
   const closePseudoWindow = (win, taskBtn) => {
     clearMaximizePopoutWindow(win);
     delete win.dataset.minimized;
+    win.querySelector('audio[data-reader-narration]')?.pause();
     suspendEmbeddedWindow(win);
     win.classList.add('hidden');
     taskBtn?.remove();
@@ -7732,6 +7763,7 @@
       canonical_url: post?.canonical_url || '',
       meta_description: post?.meta_description || '',
       executive_summary: post?.executive_summary || '',
+      screenplay: post?.screenplay || null,
       related: Array.isArray(post?.related) ? post.related : [],
       keywords: Array.isArray(post?.keywords) ? post.keywords : []
     };
@@ -7827,13 +7859,36 @@
     }
   }
 
+  async function fetchScreenplayPosts() {
+    if (window.SOL_STATIC_ARCHIVE) return [];
+    try {
+      const response = await fetch('/screenplay-logs/editions.json', { cache: 'no-store' });
+      if (!response.ok) return [];
+      const entries = await response.json();
+      return entries
+        .filter(entry => entry.visibility === 'public' && /^[\w-]{10,128}$/.test(entry.id) &&
+          /^[a-z0-9_-]+$/.test(entry.slug) && /^[a-f0-9]{64}$/.test(entry.sha256))
+        .map(entry => normalizePost({
+          id: `screenplay-${entry.id}`,
+          title: entry.title,
+          date: entry.modified || entry.created || entry.published || '',
+          file: `screenplay-logs/${entry.slug}/screenplay.txt`,
+          type: 'md',
+          screenplay: entry,
+        }, 'screenplays'));
+    } catch {
+      return [];
+    }
+  }
+
   async function loadPosts(){
-    const [indexedPosts, siteMarkdownPosts, knowledgePosts] = await Promise.all([
+    const [indexedPosts, siteMarkdownPosts, knowledgePosts, screenplayPosts] = await Promise.all([
       fetchPostManifest('posts/index.json', 'posts'),
       fetchSiteMarkdownPosts(),
-      fetchPostManifest('knowledge-index.json', 'knowledge')
+      fetchPostManifest('knowledge-index.json', 'knowledge'),
+      fetchScreenplayPosts(),
     ]);
-    POSTS = [...indexedPosts, ...siteMarkdownPosts, ...knowledgePosts];
+    POSTS = [...indexedPosts, ...screenplayPosts, ...siteMarkdownPosts, ...knowledgePosts];
     if (!POSTS.length) {
       POSTS = [
         {id:'hello-world', title:'Hello World', date:'2025-11-05', file:'posts/hello-world.md', type:'md', source:'demo', path:''}
@@ -7856,14 +7911,15 @@
       const li = document.createElement('li');
       const button = document.createElement('button');
       button.type = 'button';
-      const sourceLabel = p.source === 'knowledge'
+      const sourceLabel = p.screenplay ? ' · Screenplay Drive' : p.source === 'knowledge'
         ? ' · knowledge'
         : p.source === 'docs'
           ? ' · docs'
         : p.source === 'www'
           ? ' · www'
           : '';
-      button.textContent = `${p.title}${p.date? ' — '+p.date:''}${sourceLabel}`;
+      const date = p.screenplay ? p.date.slice(0, 10) : p.date;
+      button.textContent = `${p.title}${date ? ' — ' + date : ''}${sourceLabel}`;
       li.dataset.id = p.id;
       li.setAttribute('data-tinylytics-event', 'post.open');
       li.setAttribute('data-tinylytics-event-value', p.id);
@@ -7993,7 +8049,7 @@
     if (MD_POSTS.length) {
       mdGroup?.removeAttribute('hidden');
       MD_POSTS.forEach(p => {
-        const sourceLabel = p.source === 'knowledge'
+      const sourceLabel = p.screenplay ? 'Screenplay Drive' : p.source === 'knowledge'
           ? 'Knowledge index'
           : p.source === 'docs'
             ? 'Repo docs'
@@ -8018,24 +8074,33 @@
     }
   }
 
+  let postRequest;
   async function openPost(id){
     const p = MD_POSTS.find(x=>x.id===id); if(!p) return;
+    postRequest?.abort();
+    postRequest = new AbortController();
+    const { signal } = postRequest;
+    postViewer.querySelector('audio[data-reader-narration]')?.pause();
     syncBlogSidebarForViewport();
     $$('#posts-list li').forEach(li=> li.classList.toggle('active', li.dataset.id===id));
     blogWindow.dataset.activePostId = p.id;
     updateBlogWindowChrome(p);
-    postViewer.innerHTML = `<h2>${p.title}</h2><p><em>${p.date||''}</em></p><p>Loading…</p>`;
+    postViewer.innerHTML = `<h2>${escapeHtml(p.title)}</h2><p>Loading…</p>`;
     try{
       const res = await fetch(rawMarkdownUrl(p.file), {
         cache: 'no-store',
+        signal,
         headers: {
           'Accept': 'text/markdown, text/plain;q=0.9, */*;q=0.1'
         }
       });
+      if (!res.ok) throw new Error('Article unavailable');
       const text = await res.text();
-      renderPostViewer(p, text);
+      if (signal.aborted) return;
+      renderPostViewer(p, text, signal);
     }catch{
-      postViewer.innerHTML = `<p>Could not load <code>${p.file}</code>.</p>`;
+      if (signal.aborted) return;
+      postViewer.innerHTML = `<p>Could not load <code>${escapeHtml(p.file)}</code>.</p>`;
     }
     scheduleAssistantPageContextSync({ silent: true, delay: 0 });
   }
@@ -8112,15 +8177,145 @@
       </section>`;
   }
 
-  function renderPostViewer(post, markdownText){
-    const dateHtml = post?.date ? `<p><em>${escapeHtml(post.date)}</em></p>` : '';
+  function renderPostViewer(post, markdownText, signal){
+    const date = post.screenplay ? post.date.slice(0, 10) : post.date;
+    const dateHtml = date ? `<p><em>${escapeHtml(date)}</em></p>` : '';
     postViewer.innerHTML = `
       <h2>${escapeHtml(post?.title || 'Untitled')}</h2>
       ${dateHtml}
       ${sourceActionsHtml(post)}
+      <div class="source-actions" data-post-narration></div>
       ${postAiSummaryHtml(post)}
-      ${mdToHtml(markdownText)}
+      <div data-post-text>${mdToHtml(markdownText)}</div>
       ${postRelatedHtml(post)}`;
+    const controls = postViewer.querySelector('[data-post-narration]');
+    if (post.screenplay) {
+      mountScreenplayNarration(post, controls, postViewer.querySelector('[data-post-text]'), signal);
+    } else {
+      const voice = document.createElement('label');
+      voice.innerHTML = '<span>Voice </span><select aria-label="Article voice"><option value="early">Early</option><option value="sol-gpt" selected>SOL–GPT</option></select>';
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'source-action';
+      button.textContent = 'Read aloud';
+      button.addEventListener('click', () => {
+        void readCurrentPageAloud({
+          context: { title: post.title, content: markdownText, content_type: 'markdown', target: post.file },
+          preserveMedia: true,
+          voice: voice.querySelector('select').value,
+        });
+      });
+      controls.append(voice, button);
+    }
+  }
+
+  function mountScreenplayNarration(post, controls, article, signal) {
+    const screenplay = post.screenplay;
+    const archiveText = article.innerHTML;
+    controls.innerHTML = `
+      <label>Voice <select aria-label="Screenplay voice"><option value="early">Early</option><option value="sol-gpt">SOL–GPT</option></select></label>
+      <audio data-reader-narration controls preload="none" playsinline hidden aria-label="Screenplay narration"></audio>
+      <span role="status"></span>
+      <button class="source-action" type="button" hidden>Retry narration</button>`;
+    try {
+      const source = new URL(screenplay.source);
+      if (source.protocol === 'https:' && ['drive.google.com', 'docs.google.com'].includes(source.hostname)) {
+        const link = document.createElement('a');
+        link.href = source.href;
+        link.textContent = 'Source in Drive';
+        link.target = '_blank';
+        link.rel = 'noopener';
+        controls.append(link);
+      }
+    } catch {}
+    const select = controls.querySelector('select');
+    const audio = controls.querySelector('audio');
+    const status = controls.querySelector('[role="status"]');
+    const retry = controls.querySelector('button');
+    let cues = [];
+    let highlighted = [];
+    let words = new Map();
+    let pending;
+    const reset = () => {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      audio.hidden = true;
+      article.innerHTML = archiveText;
+      words.clear();
+      cues = [];
+      highlighted = [];
+    };
+    function highlight() {
+      const time = audio.currentTime * 1000;
+      let lo = 0, hi = cues.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (cues[mid][1] <= time) lo = mid + 1;
+        else hi = mid;
+      }
+      const cue = cues[lo - 1];
+      const active = cue && time < cue[2] ? words.get(cue[0]) : null;
+      if (active === highlighted) return;
+      for (const span of highlighted) span.classList.remove('post-narration-current');
+      highlighted = active || [];
+      for (const span of highlighted) span.classList.add('post-narration-current');
+    }
+    audio.addEventListener('timeupdate', highlight);
+    audio.addEventListener('seeked', highlight);
+    audio.addEventListener('play', window.solUnlockPageAudioVisualizer);
+    async function loadVoice() {
+      pending?.abort();
+      pending = new AbortController();
+      const request = pending;
+      reset();
+      retry.hidden = true;
+      status.textContent = 'Loading cached narration…';
+      const voice = select.value;
+      const suffix = voice === 'early' ? '.json' : '.sol-gpt.json';
+      const isPrelude = screenplay.id === '1qNvO0wIHxeiNpFeGCGqRQ5Nm5fy15JgG';
+      const manifest = voice === 'early' && isPrelude ? 'edition.json' : `screenplays/${screenplay.id}${suffix}`;
+      try {
+        const response = await fetch(`/elliotts-tower/${manifest}`, { cache: 'no-store', signal: request.signal });
+        if (response.status === 404) {
+          if (!request.signal.aborted) status.textContent = 'This voice is awaiting a recording.';
+          return;
+        }
+        if (!response.ok) throw new Error('Narration unavailable');
+        const edition = await response.json();
+        if (request.signal.aborted) return;
+        if (edition.sourceSha256 !== screenplay.sha256) {
+          status.textContent = 'This voice is awaiting a recording of the current revision.';
+          return;
+        }
+        if (!edition.audio || !edition.html || !Array.isArray(edition.cues)) throw new Error('Invalid recording');
+        const src = new URL(edition.audio, window.location.origin);
+        if (src.origin !== window.location.origin || !src.pathname.startsWith('/audio/elliotts-tower-')) {
+          throw new Error('Invalid audio location');
+        }
+        article.innerHTML = edition.html;
+        for (const span of article.querySelectorAll('[data-word]')) {
+          const index = Number(span.dataset.word);
+          if (!words.has(index)) words.set(index, []);
+          words.get(index).push(span);
+        }
+        cues = edition.cues;
+        audio.src = src.href;
+        audio.hidden = false;
+        status.textContent = '';
+      } catch {
+        if (!request.signal.aborted) status.textContent = 'Narration could not load.';
+      } finally {
+        if (!request.signal.aborted) retry.hidden = !audio.hidden;
+      }
+    }
+    signal.addEventListener('abort', () => {
+      pending?.abort();
+      audio.pause();
+    }, { once: true });
+    select.addEventListener('change', loadVoice);
+    retry.addEventListener('click', loadVoice);
+    void loadVoice();
   }
 
   function openHtmlDocumentWindow(p){
@@ -9148,7 +9343,7 @@
     return buildAssistantReadAloudContext(source.target);
   }
 
-  async function readCurrentPageAloud() {
+  async function readCurrentPageAloud({ context: suppliedContext, preserveMedia = false, voice } = {}) {
     if (assistantState.busy) {
       setAssistantStatus('Wait for current reply');
       return;
@@ -9156,20 +9351,23 @@
     focusDesktopAssistant({ compose: false });
     setAssistantStatus('Loading page to read');
     try {
-      const context = await activeAssistantReadAloudContext();
+      const context = suppliedContext || await activeAssistantReadAloudContext();
       if (!context) {
         setAssistantStatus('No page open to read');
         return;
       }
-      const { speechText } = getAssistantReadAloudPayload(context);
+      const speechText = suppliedContext
+        ? assistantReadAloudContentText(context)
+        : getAssistantReadAloudPayload(context).speechText;
       if (!speechText) {
         setAssistantStatus('No readable page text found');
         return;
       }
-      const cachedSpeechUrl = getAssistantSpeechCacheUrl(speechText);
+      const cachedSpeechUrl = getAssistantSpeechCacheUrl(speechText, voice);
       setAssistantReadAloudPreview(context, speechText);
       await unlockAssistantAudio({ manual: true });
-      stopAssistantPlayback();
+      if (preserveMedia) cancelAssistantSpeechSequence({ pauseAudio: true });
+      else stopAssistantPlayback();
       if (!cachedSpeechUrl) {
         setAssistantStatus('Preparing page narration');
       }
@@ -9177,6 +9375,7 @@
         force: true,
         announceStatus: false,
         maxChunkChars: 900,
+        voice,
       });
     } catch (error) {
       handleAssistantVoiceError(error, { manual: true });

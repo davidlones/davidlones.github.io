@@ -126,10 +126,20 @@ audio.addEventListener('loadedmetadata', () => {
   seek(cue);
 });
 audio.addEventListener('play', () => {
+  unlockDesktopVisualizer();
   if (creditsSelected) {
     if (picker.value === displayed) status.textContent = '';
   } else if (!frame) tick();
 });
+audio.addEventListener('pointerdown', unlockDesktopVisualizer);
+
+function unlockDesktopVisualizer() {
+  try {
+    if (window.parent !== window) window.parent.solUnlockPageAudioVisualizer?.();
+  } catch {
+    // The player also works on its own and in cross-origin embeds.
+  }
+}
 for (const event of ['seeking', 'seeked', 'pause', 'ended', 'timeupdate']) {
   audio.addEventListener(event, () => updateHighlight());
 }
@@ -166,6 +176,7 @@ follow.addEventListener('change', () => {
 });
 
 function releaseRecording() {
+  delete audio.dataset.pageAudioSrc;
   stopRecording?.();
   stopRecording = undefined;
   fallbackRecording = undefined;
@@ -213,6 +224,8 @@ replayButton.addEventListener('click', () => {
 });
 
 function setRecording(track, downloadUrl) {
+  // The desktop cannot attach another player to this MediaSource object URL.
+  audio.dataset.pageAudioSrc = downloadUrl;
   if (!track) {
     audio.src = downloadUrl;
     return;
