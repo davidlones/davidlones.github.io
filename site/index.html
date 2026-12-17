@@ -1979,10 +1979,12 @@
   .start-menu   { z-index: 1001; }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://sol.system42.one/#website","name":"SOL-37","url":"https://sol.system42.one/","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://sol.system42.one/sitemap.html?q={search_term_string}"},"query-input":"required name=search_term_string"}}</script>
+<script defer src="/assets/sol-root-webmcp.js?v=20261206.3"></script>
 </head>
 <body>
   <nav class="crawl-spine" aria-label="Crawler-visible site links">
     <a href="/">Sol-37 shell</a>
+    <a href="/root-capabilities.html">Public API capability catalog</a>
     <a href="/sitemap.html">Site map</a>
     <a href="/screenplay-logs/">Screenplay Logs</a>
     <a href="/sitemap.xml">XML sitemap</a>
@@ -7967,6 +7969,44 @@
     });
     layoutDesktopIcons();
   }
+
+  async function refreshUnlistedDesktopIcons() {
+    let entries = [];
+    try {
+      const response = await fetch('/api/unlisted-desktop-icons', { cache: 'no-store' });
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data)) entries = data;
+      }
+    } catch {}
+    const desktop = $('#desktop');
+    if (!desktop) return;
+    desktop.querySelectorAll('[data-unlisted-site-icon]').forEach(icon => icon.remove());
+    for (const {href, title} of entries) {
+      if (typeof title !== 'string' || !/^[/][.]unlisted[/]file-share[/][A-Za-z0-9_-]{24,80}[/]$/.test(href)) continue;
+      const icon = document.createElement('a');
+      icon.className = 'icon';
+      icon.dataset.unlistedSiteIcon = '';
+      icon.dataset.desktopGroup = 'system';
+      icon.dataset.desktopOrder = '1.69';
+      icon.href = href;
+      icon.referrerPolicy = 'no-referrer';
+      icon.setAttribute('aria-label', 'Open ' + title);
+      const picture = document.createElement('span');
+      picture.setAttribute('aria-hidden', 'true');
+      picture.style.cssText = 'font-size:32px;line-height:42px';
+      picture.textContent = '🎞️';
+      const label = document.createElement('span');
+      label.textContent = title;
+      icon.append(picture, label);
+      desktop.append(icon);
+    }
+    layoutDesktopIcons();
+  }
+  window.addEventListener('load', () => {
+    refreshUnlistedDesktopIcons();
+    window.setInterval(refreshUnlistedDesktopIcons, 15000);
+  });
 
   function layoutDesktopIcons(){
     const allIcons = $$('.desktop a.icon');
