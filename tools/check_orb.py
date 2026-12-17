@@ -18,7 +18,7 @@ def check(browser, width, height):
         path = urlsplit(route.request.url).path
         if path in ('/', '/gui'):
             return route.fulfill(path=str(SITE / 'index.html'), content_type='text/html')
-        if path == '/assets/hue-visualizer.js':
+        if path in ('/assets/hue-visualizer.js', '/assets/sol-resident.js'):
             return route.fulfill(path=str(SITE / path[1:]))
         if path == '/' + ARTICLE:
             return route.fulfill(content_type='text/html', body=(

@@ -1373,6 +1373,33 @@
     box-shadow: inset -1px -1px 0 #000, inset 1px 1px 0 #efefef;
     transition: opacity 140ms ease, transform 140ms ease;
   }
+  .assistant-bubble { max-height: min(var(--orb-height, 100dvh), calc(100dvh - 64px)); }
+  .assistant-bubble:has(#sol-tools:not([hidden])) :is(.assistant-suggestions,.assistant-actions,.assistant-panel-dialog) { display:none; }
+  .assistant-bubble:has(#sol-tools:not([hidden])) .assistant-transcript { display:none; }
+  .assistant-bubble-header { position:sticky; top:0; background:#d9d9d9; z-index:1; }
+  .assistant-bubble:has(#sol-tools:not([hidden])) .assistant-form { display:none; }
+  #sol-tools { font: 13px/1.4 Arial,sans-serif; color:#111; margin:0 0 8px; overflow-wrap:anywhere; }
+  #sol-tools :is(button,select,input,textarea), #orb-tools-toggle {
+    font:inherit; color:#000080; max-width:100%; min-width:0; min-height:30px; padding:4px;
+  }
+  #sol-tools :disabled { color:#555; }
+  #sol-tools :is(input,textarea,select) { width:100%; color:#111; background:white; }
+  #sol-tools button { margin:2px 3px 2px 0; }
+  #sol-tools :focus-visible { outline:2px solid navy; outline-offset:1px; }
+  #sol-tools pre { font:inherit; white-space:pre-wrap; background:white; padding:6px; max-height:180px; overflow:auto; border:2px inset; }
+  #sol-tools pre:empty { display:none; }
+  #sol-tools label { display:block; margin:5px 0; }
+  #sol-tools a { color:#000080; }
+  #sol-tools [hidden], #orb-tools-toggle[hidden] { display:none; }
+  #sol-tools .orb-source { padding:4px; background:#000080; color:#fff; }
+  #sol-tools summary { padding:6px; cursor:pointer; }
+  #desktop-assistant[data-phase=ready] .assistant-orb-shell { box-shadow:0 0 9px #5dd4e0; }
+  #desktop-assistant[data-phase=working] .assistant-orb-shell { box-shadow:0 0 14px #ffbc52; }
+  #desktop-assistant[data-phase=fault] .assistant-orb-shell { box-shadow:0 0 12px #e47769; }
+  #desktop-assistant[data-phase=speaking] .assistant-orb-shell { box-shadow:0 0 15px #77eda4; }
+  @media (prefers-reduced-motion:reduce) {
+    #desktop-assistant, #desktop-assistant * { animation:none!important; transition:none!important; }
+  }
   .assistant-bubble.minimized {
     opacity: 0;
     transform: translateY(10px) scale(0.97);
@@ -1835,7 +1862,7 @@
     .assistant-bubble {
       width: min(100%, calc(100vw - 144px));
       min-width: 0;
-      max-height: calc(100dvh - 72px - env(safe-area-inset-bottom, 0px));
+      max-height: min(var(--orb-height, 100dvh), calc(100dvh - 72px - env(safe-area-inset-bottom, 0px)));
       display: block;
       padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px));
     }
@@ -1865,6 +1892,7 @@
       min-height: 92px;
       max-height: clamp(110px, 26dvh, 240px);
     }
+    #sol-tools :is(input,textarea,select) { font-size:16px; }
     .assistant-bubble button {
       min-height: 32px;
       color: #000080;
@@ -1970,6 +1998,11 @@
     }
   }
 
+  @media (max-height: 480px) {
+    .assistant-bubble { padding-top: 2px; }
+    .assistant-transcript { max-height: 120px; }
+    .assistant-form { position:sticky; bottom:0; background:#d9d9d9; }
+  }
   @media (max-width: 440px) {
     .desktop-assistant {
       display: grid;
@@ -1992,7 +2025,7 @@
   .start-menu   { z-index: 1001; }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://sol.system42.one/#website","name":"SOL-37","url":"https://sol.system42.one/","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://sol.system42.one/sitemap.html?q={search_term_string}"},"query-input":"required name=search_term_string"}}</script>
-<script defer src="/assets/sol-root-webmcp.js?v=20261206.3"></script>
+<script defer src="/assets/sol-root-webmcp.js?v=20261217.1"></script>
 </head>
 <body>
   <nav class="crawl-spine" aria-label="Crawler-visible site links">
@@ -2223,6 +2256,7 @@
         <strong>Sol</strong>
         <span class="assistant-status" id="assistant-status" role="status">Idle on desktop</span>
         <div class="assistant-toggle-row">
+          <button id="orb-tools-toggle" type="button" hidden aria-controls="sol-tools" aria-expanded="false">Tools</button>
           <button id="assistant-voice-toggle" type="button" title="Toggle spoken replies" aria-label="Toggle spoken replies">🔊</button>
           <button id="assistant-collapse" type="button" title="Hide assistant bubble" aria-label="Hide assistant bubble">_</button>
           <button id="assistant-close" type="button" title="Close assistant" aria-label="Close assistant">×</button>
@@ -2232,6 +2266,7 @@
         <div class="assistant-userline" id="assistant-userline">Desktop companion online.</div>
         <div class="assistant-message" id="assistant-message"><span data-welcome>Ask a question or open a page to explore it with Sol.</span></div>
       </div>
+      <section id="sol-tools" hidden aria-label="Sol tools"></section>
       <div class="assistant-suggestions" id="assistant-suggestions">
         <button type="button" data-assistant-prompt="What is Sol?">What is Sol?</button>
         <button type="button" data-assistant-prompt="What changed on the site recently?">Recent changes</button>
@@ -2820,6 +2855,7 @@
 
 <button id="screensaver-audio-resume" type="button" hidden>Tap for sound</button>
 <script id="assistant-default-answers" type="application/json">{"version": 1, "generated_at": "2026-10-03T05:03:48.431286+00:00", "expires_at": 1791090228431.2861, "sources": ["/README.md", "/site-index.json", "/index.html"], "answers": {"what is sol": {"message": "Sol is David's local-first archive and assistant. Sol-37 brings together writing, research, software experiments, media, and technology projects in a retro desktop. Open an icon to explore, use the archive browser at /sitemap.html, or ask the assistant about the page you're reading.", "grounded": true}, "what are the main parts of this archive": {"message": "The archive includes writing and research, software and simulation projects, audio and video, and technical documentation. The desktop and Start menu open individual projects; /sitemap.html is the full archive browser. Sol Assistant provides conversational access, while the Site Server Manual explains the site's operation.", "grounded": true}, "how does this site work": {"message": "Sol-37 serves a collection of static pages inside a Windows-style desktop. Icons and the Start menu open pages or embedded programs. Local services add chat, voice, search, media playlists, and other live features. For details, open the Site Server Manual at /site-server.html.", "grounded": true}, "what can i open from here": {"message": "Use a desktop icon or the Start menu. Current destinations include David Lones \u2014 Parker County Technology Support, Site Map \u2014 Archive Directory, Sol Assistant \u2014 Cognitive Buddy, Star Map \u2014 StarFinder II, Public Logbook \u2014 IRC Relay, Media Player \u2014 Video Loop, Radio Observatory \u2014 Sol Site Receiver, Stardate Console \u2014 Chronology Lab, DOSBox \u2014 C:\\\\WINDOWS\\\\, Barn Swallow Pad \u2014 Contact Console, AirBits \u2014 Acoustic File Modem, Clippy 98 \u2014 Independent Microsoft Agent. Browse /sitemap.html for the full catalog.", "grounded": true}, "what changed on the site recently": {"message": "The public index checked on 2026-10-03 lists these recently modified desktop pages:\n\u2022 2026-10-01: David Lones | Parker County Technology Support (/services/index.html)\n\u2022 2026-08-30: Sol T-Dongle Universal Node | Sol-37 (/sol-tdongle.html)\n\u2022 2026-08-27: Local AI Dashboard (/dashboard/index.html)\n\u2022 2026-08-18: Radio Observatory (/programs/radio.html)\n\nThese are indexed modification dates, not a claim that each page was newly published. Open the Site Server Manual for how the site works, or the archive browser at /sitemap.html for the full catalog.", "grounded": true}, "what is new in the archive": {"message": "The public index checked on 2026-10-03 lists these recently modified desktop pages:\n\u2022 2026-10-01: David Lones | Parker County Technology Support (/services/index.html)\n\u2022 2026-08-30: Sol T-Dongle Universal Node | Sol-37 (/sol-tdongle.html)\n\u2022 2026-08-27: Local AI Dashboard (/dashboard/index.html)\n\u2022 2026-08-18: Radio Observatory (/programs/radio.html)\n\nThese are indexed modification dates, not a claim that each page was newly published. Open the Site Server Manual for how the site works, or the archive browser at /sitemap.html for the full catalog.", "grounded": true}}}</script>
+<script src="/assets/sol-resident.js?v=1"></script>
 <script src="/assets/hue-visualizer.js?v=20261004-audio-gesture"></script>
 <script>
 (function(){
@@ -3076,6 +3112,7 @@
   }
   const ASSISTANT_HELP_HTML = `
     <h4>Using The Orb</h4>
+    <p>Open Tools or type /tools, /status, /services, /rooms, /voice, /file or /session. Try “search knowledge for radio” or “find tools for Neoriris”. Select text in an article before opening Tools to read it aloud.</p>
     <ul>
       <li>Tap the minimized orb to open Sol. Tap again to play or pause audio.</li>
       <li><strong>Ask</strong> uses the front window for context. A suggested question sends immediately and keeps your draft.</li>
@@ -3097,6 +3134,7 @@
     </ul>
     <p>The current desktop assistant is the character-first descendant of that visualizer: the same audio-reactive instinct, turned into Sol as a persistent desktop presence.</p>
   `;
+  let resident;
   const assistantState = {
     session: '',
     idle: true,
@@ -3242,7 +3280,7 @@
   function getAssistantSession() {
     const existing = localStorage.getItem(ASSISTANT_SESSION_KEY);
     if (existing) return existing;
-    const created = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : `sol-${Date.now()}`;
+    const created = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2,'0')).join('');
     localStorage.setItem(ASSISTANT_SESSION_KEY, created);
     return created;
   }
@@ -3385,6 +3423,7 @@
 
   function showSecondaryFeatureToast({ force = false } = {}) {
     if (!secondaryFeatureToast || (!force && isSecondaryFeatureDismissed())) return;
+    if (!force && assistantState.bubbleOpen && (isMobile() || assistantRoot.matches(':focus-within') || !$('#sol-tools').hidden)) return;
     secondaryFeatureToast.classList.remove('hidden');
     secondaryFeatureToast.setAttribute('aria-hidden', 'false');
     window.requestAnimationFrame(() => {
@@ -3410,6 +3449,8 @@
   }
 
   function setAssistantBubbleOpen(open) {
+    if (!open && assistantBubble.contains(document.activeElement)) assistantAvatar.focus({preventScroll:true});
+    if (open && secondaryFeatureToast?.hasAttribute('data-open')) hideSecondaryFeatureToast({remember:false});
     assistantState.bubbleOpen = open;
     assistantBubble.classList.toggle('minimized', !open);
     assistantBubble.inert = !open;
@@ -3454,6 +3495,8 @@
   function setAssistantStatus(text) {
     assistantState.idle = false;
     assistantStatusEl.textContent = text;
+    assistantStatusEl.title = text;
+    resident?.paint();
   }
 
   function setAssistantPanelOpen(open) {
@@ -3601,6 +3644,7 @@
   function applyAssistantPageContext(context, options = {}) {
     const { silent = false } = options;
     assistantState.pageContext = context || null;
+    resident?.update(context);
     if (context && Array.isArray(context.suggested_questions) && context.suggested_questions.length) {
       setAssistantSuggestions(context.suggested_questions);
     } else {
@@ -3686,16 +3730,6 @@
     return next;
   }
 
-  function materializeAssistantPosition(options = {}) {
-    if (assistantState.hasCustomPosition) {
-      const currentLeft = parseFloat(assistantRoot.style.left || '0');
-      const currentTop = parseFloat(assistantRoot.style.top || '0');
-      return applyAssistantPosition(currentLeft, currentTop, options);
-    }
-    const rect = assistantRoot.getBoundingClientRect();
-    return applyAssistantPosition(rect.left, rect.top, options);
-  }
-
   function restoreAssistantPosition() {
     const saved = loadAssistantPosition();
     if (!saved) return false;
@@ -3726,12 +3760,12 @@
   function beginAssistantDrag(event) {
     if (!event.isPrimary) return;
     if (assistantState.musicScreensaverActive) return;
-    materializeAssistantPosition({ persist: false });
+    const origin = assistantRoot.getBoundingClientRect();
     assistantState.dragPointerId = event.pointerId;
     assistantState.dragStartX = event.clientX;
     assistantState.dragStartY = event.clientY;
-    assistantState.dragOriginLeft = parseFloat(assistantRoot.style.left || '0');
-    assistantState.dragOriginTop = parseFloat(assistantRoot.style.top || '0');
+    assistantState.dragOriginLeft = origin.left;
+    assistantState.dragOriginTop = origin.top;
     assistantState.dragMoved = false;
     assistantRoot.classList.add('dragging');
     assistantAvatar.setPointerCapture?.(event.pointerId);
@@ -3769,6 +3803,7 @@
   function setAssistantBusy(busy) {
     assistantState.busy = busy;
     assistantRoot.classList.toggle('thinking', busy);
+    resident?.paint();
     assistantInput.disabled = busy;
     assistantReadPageBtn.disabled = busy || !assistantState.pageContext;
     for (const button of assistantSuggestions.children) button.disabled = busy;
@@ -4372,6 +4407,7 @@
   }
 
   async function hydrateAssistantHistory({ indicesOnly = false } = {}) {
+    const session = assistantState.session;
     const visibleReply = assistantMessageEl.firstChild;
     try {
       const response = await fetch(`${ASSISTANT_CHAT_HISTORY_URL}?session=${encodeURIComponent(assistantState.session)}`, {
@@ -4379,7 +4415,7 @@
       });
       if (!response.ok) return;
       const payload = await response.json();
-      if (assistantState.busy) return;
+      if (assistantState.busy || session !== assistantState.session) return;
       // History can arrive after navigation, playback or another question.
       if (indicesOnly) {
         if (visibleReply !== assistantMessageEl.firstChild) return;
@@ -4393,7 +4429,7 @@
         }
         return;
       }
-      if (assistantMessageEl.querySelector('[data-welcome]') && activeAssistantTarget() &&
+      if (assistantMessageEl.querySelector('[data-welcome]') &&
           payload.messages?.length && renderAssistantHistorySnapshot(payload.messages)) {
         setAssistantStatus('Session restored');
       }
@@ -5137,6 +5173,7 @@
 
   function cancelAssistantSpeechSequence(options = {}) {
     const { pauseAudio = false } = options;
+    resident?.abortSpeech();
     assistantState.speechSequenceToken += 1;
     assistantState.speechQueue = [];
     assistantState.speechQueueIndex = 0;
@@ -5204,6 +5241,7 @@
       await assistantVisualizer.unlock();
       applyAssistantScreensaverOutputMute();
       await ensureAssistantSpeechVisualizerLane();
+      resident?.speed();
       await speechPlaybackEl.play();
       resumedMedia = true;
     }
@@ -5254,9 +5292,9 @@
     }
   }
 
-  function splitAssistantSpeechText(text, maxChars = 180) {
-    // CPU synthesis must finish each piece within the interactive deadline.
-    maxChars = Math.max(20, Math.min(180, Number(maxChars) || 180));
+  function splitAssistantSpeechText(text, maxChars = 180, queued = false) {
+    // The legacy synchronous route needs short chunks. The job service segments longer input.
+    maxChars = Math.max(20, Math.min(queued ? 4000 : 180, Number(maxChars) || 180));
     const normalized = String(text || '').replace(/\s+/g, ' ').trim();
     if (!normalized) return [];
     const chunks = [];
@@ -5457,6 +5495,7 @@
   }
 
   async function prefetchAssistantPreviewSpeech(text) {
+    if (resident?.voice) return '';
     // Speculative warming must not render a full page or run with voice off.
     if (!assistantState.voiceEnabled || assistantState.closed) return '';
     const firstChunk = splitAssistantSpeechText(text, 420)[0] || '';
@@ -5518,7 +5557,10 @@
   async function ensureAssistantSpeechCached(text, options = {}) {
     const normalizedText = String(text || '').trim();
     if (!normalizedText) return '';
-    const voice = options.voice;
+    const voice = options.voice || (options.screensaver ? '' : resident?.voice);
+    if (voice && resident?.hasVoice(voice) && !options.screensaver) {
+      return resident.record(normalizedText, voice);
+    }
     const key = assistantSpeechCacheKey(normalizedText, voice);
     const cachedUrl = getAssistantSpeechCacheUrl(normalizedText, voice);
     if (cachedUrl) {
@@ -5595,6 +5637,8 @@
     await assistantVisualizer.unlock();
     applyAssistantScreensaverOutputMute();
     await ensureAssistantSpeechVisualizerLane();
+    if (options.sequenceToken !== undefined && options.sequenceToken !== assistantState.speechSequenceToken) return;
+    resident?.speed();
     await speechPlaybackEl.play();
   }
 
@@ -5652,7 +5696,7 @@
         screensaver: Boolean(options.screensaver || entry?.screensaver),
       });
       // Start the current audio before warming the next serialized synthesis.
-      if (nextChunk && token === assistantState.speechSequenceToken) {
+      if (nextChunk && !resident?.voice && token === assistantState.speechSequenceToken) {
         void prefetchAssistantSpeech(nextChunk, nextEntry?.voice || options.voice).catch(() => {});
       }
     } catch (error) {
@@ -5694,11 +5738,13 @@
   async function playAssistantSpeechSequence(text, options = {}) {
     const force = Boolean(options.force);
     if ((!assistantState.voiceEnabled && !force) || !assistantState.voiceUnlocked || assistantState.closed) return;
-    const chunks = splitAssistantSpeechText(text, options.maxChunkChars || 1500);
+    const voice = options.voice || (options.screensaver ? '' : resident?.voice);
+    const queued = Boolean(voice && resident?.hasVoice(voice) && !options.screensaver);
+    const chunks = splitAssistantSpeechText(text, queued ? 4000 : options.maxChunkChars || 1500, queued);
     if (!chunks.length) return;
     cancelAssistantSpeechSequence({ pauseAudio: true });
-    assistantState.speechQueue = options.voice
-      ? chunks.map(text => ({ text, voice: options.voice, force }))
+    assistantState.speechQueue = voice
+      ? chunks.map(text => ({ text, voice, force }))
       : chunks;
     assistantState.speechQueueIndex = 0;
     assistantState.speechQueueOpen = false;
@@ -6051,6 +6097,14 @@
       }
       return;
     }
+    if (resident?.voice) {
+      // Submit one complete answer instead of rendering each incoming token group as a job.
+      if (options.flush && !assistantState.streamSpeechCursor) {
+        assistantState.streamSpeechCursor = fullText.length;
+        await playAssistantSpeechSequence(fullText, {voice: resident.voice});
+      }
+      return;
+    }
     while (true) {
       const chunk = extractAssistantSpeakableChunk(fullText, options);
       if (!chunk) break;
@@ -6157,6 +6211,7 @@
           signal: controller.signal,
           body: JSON.stringify({
             message: assistantImmersionPrompt(detail),
+            public_orb: true,
             session: assistantState.session,
             stream: false,
             profile: 'reasoning',
@@ -6233,7 +6288,8 @@
 
   async function askDesktopAssistant(promptText) {
     const userText = String(promptText || '').trim();
-    if (!userText || assistantState.busy) return;
+    if (!userText || assistantState.busy || resident?.pending) return;
+    resident?.chat();
     cancelAssistantSuggestionPrefetch();
     const autoVoiceAllowed = assistantState.voiceEnabled && !isMobile();
     const voiceUnlockPromise = autoVoiceAllowed
@@ -6256,7 +6312,7 @@
         const historyTimeout = window.setTimeout(() => historyController.abort(), 10000);
         void fetch(ASSISTANT_CHAT_URL, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ message: userText, session: assistantState.session, stream: false }),
+          body: JSON.stringify({ message: userText, session: assistantState.session, stream: false, public_orb: true }),
           signal: historyController.signal,
         }).catch(() => {}).finally(() => window.clearTimeout(historyTimeout));
         if (autoVoiceAllowed) {
@@ -6268,7 +6324,7 @@
         return;
       }
       const pageContext = await activeAssistantPageContext();
-      const effectivePageContext = pageContext || assistantState.pageContext;
+      const effectivePageContext = pageContext;
       if (effectivePageContext) {
         const cachedReply = getAssistantPageCacheEntry('reply', effectivePageContext, userText);
         if (cachedReply?.message) {
@@ -6289,6 +6345,8 @@
       const requestPayload = {
         message: userText,
         session: assistantState.session,
+        public_orb: true,
+        allow_actions: false,
         stream: true,
         ...assistantChatRequestOptions(userText, effectivePageContext),
         page_context: effectivePageContext,
@@ -6311,7 +6369,7 @@
           let detail = `Request failed (${response.status})`;
           try {
             const payload = await response.json();
-            detail = payload.detail || payload.error || detail;
+            if (/^[a-z_]{1,50}$/.test(payload.error)) detail += ' · ' + payload.error;
           } catch {}
           throw new Error(detail);
         }
@@ -6398,24 +6456,10 @@
         if (autoVoiceAllowed) {
           cancelAssistantSpeechSequence({ pauseAudio: true });
         }
-        if (!preferStreaming || requestController.signal.aborted) {
-          throw streamError;
-        }
-        setAssistantStatus('Retrying without stream');
-        const response = await sendAssistantRequest(false);
-        finalPayload = await response.json();
-        assembled = String(finalPayload.message || '');
-        assistantUserlineEl.textContent = `You: ${userText}`;
-        assistantMessageEl.textContent = assembled || 'No reply received.';
+        // A failed stream can already have committed a turn. Never replay the POST.
+        throw streamError;
       }
-      if (!assembled && preferStreaming) {
-        setAssistantStatus('Retrying without stream');
-        const response = await sendAssistantRequest(false);
-        finalPayload = await response.json();
-        assembled = String(finalPayload.message || '');
-        assistantUserlineEl.textContent = `You: ${userText}`;
-        assistantMessageEl.textContent = assembled || 'No reply received.';
-      }
+      if (!assembled || (preferStreaming && !finalPayload)) throw new Error('Incomplete chat response');
       if (effectivePageContext && assembled) {
         setAssistantPageCacheEntry('reply', effectivePageContext, userText, {
           message: assembled,
@@ -6423,7 +6467,7 @@
         });
       }
       const grounded = Boolean(finalPayload?.grounded);
-      setAssistantStatus(assistantReplyReadyStatus(grounded, { voiceHint: assistantState.voiceEnabled && isMobile() }));
+      setAssistantStatus(finalPayload?.retrieval?.degraded ? 'Reply · retrieval degraded' : assistantReplyReadyStatus(grounded, { voiceHint: assistantState.voiceEnabled && isMobile() }));
       void hydrateAssistantHistory({ indicesOnly: true });
       if (autoVoiceAllowed) {
         void voiceUnlockPromise.then(() => {
@@ -6442,7 +6486,7 @@
       const timedOut = requestController.signal.aborted;
       setAssistantExchange(userText, timedOut
         ? 'The reply took too long. Please try again; the local model may still be warming up.'
-        : 'The desktop companion hit a backend fault before it produced a usable reply.');
+        : 'Chat interrupted. Check the conversation before resending.');
       setAssistantStatus(timedOut ? 'Reply timed out' : (error.message || 'Backend fault'));
     } finally {
       window.clearTimeout(requestTimeout);
@@ -6695,6 +6739,8 @@
       event.preventDefault();
       const prompt = assistantInput.value.trim();
       if (!prompt) return;
+      if (resident?.pending) { setAssistantStatus('Wait for the current tool'); return; }
+      if (resident?.command(prompt)) { assistantInput.value = ''; return; }
       assistantInput.value = '';
       askDesktopAssistant(prompt);
     });
@@ -8736,6 +8782,7 @@
 
   function scheduleAssistantReadAloudPrefetch(context, options = {}) {
     cancelAssistantReadAloudPrefetch();
+    if (resident?.voice) return;
     const fingerprint = assistantContextFingerprint(context);
     if (!fingerprint || assistantState.closed) return;
     const token = assistantState.readAloudPrefetchToken;
@@ -9197,8 +9244,13 @@
     }
   }
 
+  function assistantSourceWindow() {
+    const focused = topVisibleManagedWindow();
+    return resident ? resident.source(focused) : focused;
+  }
+
   function assistantContextSourceSnapshot() {
-    const topWindow = topVisibleManagedWindow();
+    const topWindow = assistantSourceWindow();
     const liveWindowContext = buildAssistantLiveWindowContext(topWindow, {
       maxContentChars: ASSISTANT_LIVE_CONTEXT_MAX_CHARS,
       maxHeadingChars: 220,
@@ -9211,7 +9263,7 @@
         context: liveWindowContext,
       };
     }
-    const topTarget = sanitizeShareTarget(rawTargetUrlForWindow(topWindow));
+    const topTarget = topWindow ? currentAssistantTargetHint() : '';
     if (topTarget) {
       return { type: 'target', target: topTarget, context: null };
     }
@@ -9219,7 +9271,8 @@
   }
 
   function currentAssistantTargetHint() {
-    const topWindow = topVisibleManagedWindow();
+    const topWindow = assistantSourceWindow();
+    if (!topWindow) return "";
     const liveTarget = sanitizeShareTarget(currentEmbeddedTarget(topWindow) || rawTargetUrlForWindow(topWindow));
     if (liveTarget) return liveTarget;
     return '';
@@ -9366,6 +9419,8 @@
       return applyAssistantPageContext(assistantState.pageContext, { silent });
     }
 
+    // Never leave the old page's suggestions actionable during a window transition.
+    if (currentContextTarget !== source.target) applyAssistantPageContext(null, { silent: true });
     try {
       const context = await buildAssistantPageContext(source.target);
       if (syncToken !== assistantState.pageContextSyncToken) {
@@ -9401,7 +9456,7 @@
       return applyAssistantPageContext(source.context, { silent: true });
     }
     if (source.type === 'none') {
-      return null;
+      return applyAssistantPageContext(null, { silent: true });
     }
     const currentTarget = currentAssistantTargetHint();
     const cachedTarget = sanitizeShareTarget(assistantState.pageContext?.target || '');
@@ -9414,13 +9469,8 @@
     return syncAssistantPageContext({ silent: true });
   }
 
-  function activeAssistantTarget() {
-    const source = assistantContextSourceSnapshot();
-    return source.type === 'none' ? '' : source.target;
-  }
-
   async function activeAssistantReadAloudContext() {
-    const topWindow = topVisibleManagedWindow();
+    const topWindow = assistantSourceWindow();
     const liveWindowContext = buildAssistantLiveWindowContext(topWindow, {
       maxContentChars: 120000,
       maxHeadingChars: 220,
@@ -9706,6 +9756,22 @@
   });
 
   $('#win-terminal').addEventListener('click', () => input.focus());
+  if (!window.SOL_STATIC_ARCHIVE && window.mountSolResident) {
+    resident = window.mountSolResident({
+      state: assistantState, root: assistantRoot, bubble: assistantBubble, input: assistantInput,
+      windows: managedWindows, focused: topVisibleManagedWindow,
+      target: win => currentEmbeddedTarget(win) || sanitizeShareTarget(rawTargetUrlForWindow(win)),
+      sync: () => syncAssistantPageContext({silent:true}), status: setAssistantStatus, idle: setAssistantIdleStatus,
+      welcome: renderAssistantWelcome, exchange: setAssistantExchange,
+      sessionKey: ASSISTANT_SESSION_KEY, session: getAssistantSession, history: ASSISTANT_CHAT_HISTORY_URL,
+      cache: loadAssistantPageCache, clear: clearAssistantPageCache, stopPrefetch: cancelAssistantReadAloudPrefetch,
+      suppressToast: () => hideSecondaryFeatureToast({remember:false}),
+      speech: () => [assistantSpeechAudio, assistantSpeechOutputAudio].filter(Boolean),
+      playing: isAssistantAudioPlaying, speak: playAssistantSpeechSequence, unlock: unlockAssistantAudio,
+      read: readCurrentPageAloud, stop: () => stopAssistantPlayback({clearSource:true}),
+      toggle: () => toggleAssistantPlayback({force:true}), chat: ASSISTANT_CHAT_URL
+    });
+  }
   syncStartMenuSettingsUi();
   refreshArchiveCounter();
   refreshSecondaryFeatureMinecraftStatus({ force: true });
