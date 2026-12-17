@@ -1362,6 +1362,9 @@
   }
   .assistant-bubble {
     width: min(360px, calc(100vw - 128px));
+    max-height: calc(100dvh - 64px);
+    overflow: auto;
+    overscroll-behavior: contain;
     padding: 10px 10px 9px;
     background: #d9d9d9;
     border: 2px solid #fff;
@@ -1832,10 +1835,8 @@
     .assistant-bubble {
       width: min(100%, calc(100vw - 144px));
       min-width: 0;
-      max-height: min(64vh, calc(100vh - 118px - env(safe-area-inset-bottom, 0px)));
-      display: grid;
-      grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
-      overflow: hidden;
+      max-height: calc(100dvh - 72px - env(safe-area-inset-bottom, 0px));
+      display: block;
       padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px));
     }
     .assistant-bubble-header {
@@ -1861,8 +1862,18 @@
       inset: 12px 12px 20px;
     }
     .assistant-transcript {
-      min-height: 0;
-      max-height: none;
+      min-height: 92px;
+      max-height: clamp(110px, 26dvh, 240px);
+    }
+    .assistant-bubble button {
+      min-height: 32px;
+      color: #000080;
+      overflow-wrap: anywhere;
+    }
+    .assistant-form {
+      position: sticky;
+      bottom: 0;
+      background: #d9d9d9;
     }
     .assistant-suggestions {
       gap: 4px;
@@ -1965,6 +1976,8 @@
       grid-template-columns: minmax(0, 1fr) auto;
       align-items: end;
     }
+    .assistant-figure { width: 76px; }
+    .assistant-orb-shell { width: 76px; height: 76px; }
     .assistant-bubble {
       width: 100%;
     }
@@ -1979,10 +1992,12 @@
   .start-menu   { z-index: 1001; }
 </style>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://sol.system42.one/#website","name":"SOL-37","url":"https://sol.system42.one/","potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://sol.system42.one/sitemap.html?q={search_term_string}"},"query-input":"required name=search_term_string"}}</script>
+<script defer src="/assets/sol-root-webmcp.js?v=20261206.3"></script>
 </head>
 <body>
   <nav class="crawl-spine" aria-label="Crawler-visible site links">
     <a href="/">Sol-37 shell</a>
+    <a href="/root-capabilities.html">Public API capability catalog</a>
     <a href="/sitemap.html">Site map</a>
     <a href="/screenplay-logs/">Screenplay Logs</a>
     <a href="/sitemap.xml">XML sitemap</a>
@@ -2206,7 +2221,7 @@
     <div class="assistant-bubble" id="assistant-bubble">
       <div class="assistant-bubble-header">
         <strong>Sol</strong>
-        <span class="assistant-status" id="assistant-status">Idle on desktop</span>
+        <span class="assistant-status" id="assistant-status" role="status">Idle on desktop</span>
         <div class="assistant-toggle-row">
           <button id="assistant-voice-toggle" type="button" title="Toggle spoken replies" aria-label="Toggle spoken replies">🔊</button>
           <button id="assistant-collapse" type="button" title="Hide assistant bubble" aria-label="Hide assistant bubble">_</button>
@@ -2215,7 +2230,7 @@
       </div>
       <div class="assistant-transcript">
         <div class="assistant-userline" id="assistant-userline">Desktop companion online.</div>
-        <div class="assistant-message" id="assistant-message">Ask directly. I use the same local Sol chat backend as `/chat`, through the same `/api/chat` route and local model stack.</div>
+        <div class="assistant-message" id="assistant-message"><span data-welcome>Ask a question or open a page to explore it with Sol.</span></div>
       </div>
       <div class="assistant-suggestions" id="assistant-suggestions">
         <button type="button" data-assistant-prompt="What is Sol?">What is Sol?</button>
@@ -2233,14 +2248,14 @@
         <button id="assistant-help-button" type="button" title="Show orb assistant help">Help</button>
         <button id="assistant-about-button" type="button" title="Show orb assistant about">About</button>
         <button id="assistant-play-pause" type="button" title="Play or pause assistant audio">Play</button>
-        <button id="assistant-read-page" type="button" title="Read the current page aloud">Read Page Aloud</button>
+        <button id="assistant-read-page" type="button" disabled title="Read the current page aloud">Read Page Aloud</button>
         <button id="assistant-load-audio" class="assistant-file-button" type="button" title="Play the built-in music loop through the orb">Play Music</button>
         <button id="assistant-choose-audio" class="assistant-file-button" type="button" title="Select an audio file for the orb to play">Choose File</button>
         <button id="assistant-screensaver-latch" class="assistant-easter-egg" type="button" title="Latch screensaver until dismiss" aria-label="Latch screensaver until dismiss">✦</button>
         <button id="assistant-screensaver-narration" type="button" title="Mute screensaver narration audio">Mute Screensaver Voice</button>
       </div>
       <form class="assistant-form" id="assistant-form">
-        <input id="assistant-input" type="text" maxlength="12000" placeholder="Ask Sol from the desktop..." autocomplete="off" />
+        <input id="assistant-input" type="text" maxlength="12000" aria-label="Ask Sol" placeholder="Ask Sol…" autocomplete="off" />
         <button id="assistant-send" type="submit">Ask</button>
       </form>
       <input id="assistant-audio-file" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.oga,.flac,.opus,.weba,audio/mpeg,audio/wav,audio/x-wav,audio/wave,audio/mp4,audio/x-m4a,audio/aac,audio/ogg,audio/flac,audio/opus,audio/webm" hidden />
@@ -3062,10 +3077,11 @@
   const ASSISTANT_HELP_HTML = `
     <h4>Using The Orb</h4>
     <ul>
-      <li><strong>Ask</strong> sends a prompt to the same local Sol backend used by <code>/chat</code>.</li>
+      <li>Tap the minimized orb to open Sol. Tap again to play or pause audio.</li>
+      <li><strong>Ask</strong> uses the front window for context. A suggested question sends immediately and keeps your draft.</li>
       <li><strong>Play Music</strong> loads the built-in hold-music playlist through the orb.</li>
       <li><strong>Choose File</strong> or drag an audio file onto the orb to play your own track.</li>
-      <li><strong>Read Page Aloud</strong> speaks the current page context when voice is enabled.</li>
+      <li><strong>Read Page Aloud</strong> reads the active page. The speaker button controls automatic voice replies.</li>
       <li>The square classic player still exists separately under the media-player route.</li>
     </ul>
   `;
@@ -3083,6 +3099,7 @@
   `;
   const assistantState = {
     session: '',
+    idle: true,
     busy: false,
     voiceEnabled: localStorage.getItem(ASSISTANT_VOICE_KEY) !== 'off',
     voiceUnlocked: false,
@@ -3206,10 +3223,6 @@
     if (raw === 'open' || ASSISTANT_VISIBLE_VALUES.has(raw)) return 'open';
     if (raw === 'closed' || ASSISTANT_HIDDEN_VALUES.has(raw)) return 'closed';
     return '';
-  }
-
-  function assistantVisibleByUrl() {
-    return assistantUiStateFromUrl() !== 'closed';
   }
 
   function assistantClosePreference() {
@@ -3399,6 +3412,7 @@
   function setAssistantBubbleOpen(open) {
     assistantState.bubbleOpen = open;
     assistantBubble.classList.toggle('minimized', !open);
+    assistantBubble.inert = !open;
     assistantCollapseBtn.textContent = open ? '_' : '□';
     assistantCollapseBtn.title = open ? 'Hide assistant bubble' : 'Show assistant bubble';
     assistantCollapseBtn.setAttribute('aria-label', assistantCollapseBtn.title);
@@ -3432,7 +3446,13 @@
     return assistantState.bubbleOpen ? 'open' : 'minimized';
   }
 
+  function setAssistantIdleStatus() {
+    setAssistantStatus(assistantState.pageContext ? 'Page context ready' : 'Idle on desktop');
+    assistantState.idle = true;
+  }
+
   function setAssistantStatus(text) {
+    assistantState.idle = false;
     assistantStatusEl.textContent = text;
   }
 
@@ -3447,6 +3467,8 @@
     assistantPanelDialogTitle.textContent = title;
     assistantPanelDialogBody.innerHTML = html;
     setAssistantPanelOpen(true);
+    assistantPanelDialog.scrollTop = 0;
+    assistantPanelDialog.scrollIntoView({ block: 'nearest' });
     if (statusText) {
       setAssistantStatus(statusText);
     }
@@ -3584,8 +3606,11 @@
     } else {
       setAssistantSuggestions(DEFAULT_ASSISTANT_PROMPTS);
     }
-    if (!silent && !assistantState.busy) {
-      setAssistantStatus(context ? 'Page context ready' : 'Idle on desktop');
+    assistantInput.placeholder = context ? 'Ask about this page…' : 'Ask Sol…';
+    assistantReadPageBtn.disabled = !context || assistantState.busy;
+    if (assistantMessageEl.querySelector('[data-welcome]')) renderAssistantWelcome();
+    if ((!silent || assistantState.idle) && !assistantState.busy) {
+      setAssistantIdleStatus();
     }
     if (context) {
       scheduleAssistantSuggestionPrefetch(context);
@@ -3624,6 +3649,7 @@
         button.type = 'button';
         button.textContent = prompt;
         button.title = prompt;
+        button.disabled = assistantState.busy;
         button.setAttribute('data-assistant-prompt', prompt);
         assistantSuggestions.appendChild(button);
       });
@@ -3744,6 +3770,8 @@
     assistantState.busy = busy;
     assistantRoot.classList.toggle('thinking', busy);
     assistantInput.disabled = busy;
+    assistantReadPageBtn.disabled = busy || !assistantState.pageContext;
+    for (const button of assistantSuggestions.children) button.disabled = busy;
     $('#assistant-send').disabled = busy;
     syncAssistantPlaybackUi();
   }
@@ -4053,6 +4081,7 @@
   }
 
   function setAssistantSpeaking(speaking) {
+    const wasSpeaking = assistantRoot.classList.contains('speaking');
     assistantRoot.classList.toggle('speaking', speaking);
     syncAssistantPlaybackUi();
     if (assistantState.musicScreensaverPendingAutostart && assistantState.musicScreensaverForcedActive) {
@@ -4075,8 +4104,8 @@
       setAssistantStatus('Music screensaver active');
       return;
     }
-    if (!assistantState.busy) {
-      setAssistantStatus('Idle on desktop');
+    if (wasSpeaking && !assistantState.busy) {
+      setAssistantIdleStatus();
     }
   }
 
@@ -4315,8 +4344,18 @@
     if (assistantSpeechOutputAudio) assistantSpeechOutputAudio.volume = nextVolume;
   }
 
-  function renderAssistantHistorySnapshot(messages, options = {}) {
-    const { emptyReply = 'Ask directly. I use the same local Sol chat backend as `/chat`, through the same `/api/chat` route and local model stack.' } = options;
+  function renderAssistantWelcome() {
+    const context = assistantState.pageContext;
+    assistantUserlineEl.textContent = context ? (context.title || 'Current page') : 'Desktop companion online.';
+    const welcome = document.createElement('span');
+    welcome.dataset.welcome = '';
+    welcome.textContent = context
+      ? 'Ask about this page, choose a question, or listen with Read Page Aloud.'
+      : 'Ask a question or open a page to explore it with Sol.';
+    assistantMessageEl.replaceChildren(welcome);
+  }
+
+  function renderAssistantHistorySnapshot(messages) {
     const entries = Array.isArray(messages) ? messages : [];
     const lastUser = [...entries].reverse().find((entry) => entry && entry.role === 'user');
     const lastAssistant = [...entries].reverse().find((entry) => entry && entry.role === 'assistant');
@@ -4327,23 +4366,35 @@
       });
       return true;
     }
-    setAssistantExchange('', emptyReply);
+    setAssistantExchange('', '');
+    renderAssistantWelcome();
     return false;
   }
 
-  async function hydrateAssistantHistory() {
+  async function hydrateAssistantHistory({ indicesOnly = false } = {}) {
+    const visibleReply = assistantMessageEl.firstChild;
     try {
       const response = await fetch(`${ASSISTANT_CHAT_HISTORY_URL}?session=${encodeURIComponent(assistantState.session)}`, {
         headers: { Accept: 'application/json' },
       });
       if (!response.ok) return;
       const payload = await response.json();
-      const restored = activeAssistantTarget()
-        ? renderAssistantHistorySnapshot(payload.messages)
-        : renderAssistantHistorySnapshot([], {
-            emptyReply: 'Ask directly. Open a page to give me page-specific context, or ask a general question from the desktop.'
-          });
-      if (restored) {
+      if (assistantState.busy) return;
+      // History can arrive after navigation, playback or another question.
+      if (indicesOnly) {
+        if (visibleReply !== assistantMessageEl.firstChild) return;
+        const messages = Array.isArray(payload.messages) ? payload.messages : [];
+        const reply = messages.at(-1);
+        const user = messages.at(-2);
+        if (reply?.role === 'assistant' && reply.content === assistantMessageEl.textContent &&
+            user?.role === 'user' && assistantUserlineEl.textContent === `You: ${user.content}`) {
+          assistantState.visibleUserMessageIndex = user.index;
+          assistantState.visibleAssistantMessageIndex = reply.index;
+        }
+        return;
+      }
+      if (assistantMessageEl.querySelector('[data-welcome]') && activeAssistantTarget() &&
+          payload.messages?.length && renderAssistantHistorySnapshot(payload.messages)) {
         setAssistantStatus('Session restored');
       }
     } catch {}
@@ -5047,7 +5098,7 @@
         if (assistantState.broadcastMode) {
           clearAssistantBroadcast({ clearSource: true });
           if (!assistantState.busy) {
-            setAssistantStatus('Idle on desktop');
+            setAssistantIdleStatus();
           }
         }
         return;
@@ -6373,7 +6424,7 @@
       }
       const grounded = Boolean(finalPayload?.grounded);
       setAssistantStatus(assistantReplyReadyStatus(grounded, { voiceHint: assistantState.voiceEnabled && isMobile() }));
-      void hydrateAssistantHistory();
+      void hydrateAssistantHistory({ indicesOnly: true });
       if (autoVoiceAllowed) {
         void voiceUnlockPromise.then(() => {
           if (!assembled || assistantState.closed || !assistantState.voiceEnabled || isMobile()) return;
@@ -6441,7 +6492,7 @@
       }
       const wasMinimized = !assistantState.bubbleOpen;
       focusDesktopAssistant({ compose: false });
-      if (wasMinimized && isAssistantAudioPlaying()) {
+      if (wasMinimized) {
         return;
       }
       await toggleAssistantPlayback({ force: true });
@@ -6516,7 +6567,7 @@
 
     assistantPanelDialogClose?.addEventListener('click', () => {
       setAssistantPanelOpen(false);
-      setAssistantStatus('Idle on desktop');
+      setAssistantIdleStatus();
     });
 
     assistantScreensaverNarrationBtn?.addEventListener('click', () => {
@@ -6538,7 +6589,7 @@
       const button = event.target.closest('[data-assistant-prompt]');
       if (!button) return;
       const prompt = button.getAttribute('data-assistant-prompt') || '';
-      assistantInput.value = prompt;
+      if (assistantState.busy) return;
       focusDesktopAssistant({ compose: false });
       askDesktopAssistant(prompt);
     });
@@ -6652,7 +6703,7 @@
       if (event.key === 'Escape') {
         if (assistantPanelDialog?.classList.contains('open')) {
           setAssistantPanelOpen(false);
-          setAssistantStatus('Idle on desktop');
+          setAssistantIdleStatus();
           return;
         }
         setAssistantBubbleOpen(false);
@@ -7967,6 +8018,44 @@
     });
     layoutDesktopIcons();
   }
+
+  async function refreshUnlistedDesktopIcons() {
+    let entries = [];
+    try {
+      const response = await fetch('/api/unlisted-desktop-icons', { cache: 'no-store' });
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data)) entries = data;
+      }
+    } catch {}
+    const desktop = $('#desktop');
+    if (!desktop) return;
+    desktop.querySelectorAll('[data-unlisted-site-icon]').forEach(icon => icon.remove());
+    for (const {href, title} of entries) {
+      if (typeof title !== 'string' || !/^[/][.]unlisted[/]file-share[/][A-Za-z0-9_-]{24,80}[/]$/.test(href)) continue;
+      const icon = document.createElement('a');
+      icon.className = 'icon';
+      icon.dataset.unlistedSiteIcon = '';
+      icon.dataset.desktopGroup = 'system';
+      icon.dataset.desktopOrder = '1.69';
+      icon.href = href;
+      icon.referrerPolicy = 'no-referrer';
+      icon.setAttribute('aria-label', 'Open ' + title);
+      const picture = document.createElement('span');
+      picture.setAttribute('aria-hidden', 'true');
+      picture.style.cssText = 'font-size:32px;line-height:42px';
+      picture.textContent = '🎞️';
+      const label = document.createElement('span');
+      label.textContent = title;
+      icon.append(picture, label);
+      desktop.append(icon);
+    }
+    layoutDesktopIcons();
+  }
+  window.addEventListener('load', () => {
+    refreshUnlistedDesktopIcons();
+    window.setInterval(refreshUnlistedDesktopIcons, 15000);
+  });
 
   function layoutDesktopIcons(){
     const allIcons = $$('.desktop a.icon');
@@ -9382,36 +9471,6 @@
     }
   }
 
-  async function hydrateAssistantShareContext(rawTarget) {
-    if (!assistantVisibleByUrl()) return;
-    const target = sanitizeShareTarget(rawTarget);
-    if (!target) return;
-
-    setAssistantStatus('Loading shared page context');
-    try {
-      const context = await buildAssistantPageContext(target);
-      if (!context) {
-        assistantState.pageContext = null;
-        setAssistantSuggestions(DEFAULT_ASSISTANT_PROMPTS);
-        setAssistantStatus('Share link ready');
-        return;
-      }
-      assistantState.pageContext = context;
-      setAssistantSuggestions(context.suggested_questions);
-      if (!assistantState.busy) {
-        setAssistantExchange(
-          '',
-          `Context loaded from "${context.title}". Ask about this page directly or use one of the suggested questions.`
-        );
-      }
-      setAssistantStatus('Shared page context ready');
-    } catch (error) {
-      assistantState.pageContext = null;
-      setAssistantSuggestions(DEFAULT_ASSISTANT_PROMPTS);
-      setAssistantStatus(error?.message || 'Share context unavailable');
-    }
-  }
-
   function programConfigForTarget(program, target){
     const nextProgram = { ...program, file: target };
     try {
@@ -9602,9 +9661,6 @@
     const maximizeSharedWindow = guiParams.get('maximize') === 'true';
     if (window.location.pathname === '/gui') {
       const sharedWin = sharedTarget ? openGuiSharedWindow(sharedTarget) : null;
-      if (sharedTarget && assistantVisibleByUrl()) {
-        void hydrateAssistantShareContext(sharedTarget);
-      }
       if (sharedWin && maximizeSharedWindow) {
         sharedWin.classList.add('maximized');
         markMaximizePopoutWindow(sharedWin);
