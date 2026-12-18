@@ -21,7 +21,7 @@ def check(browser, width, height, native):
     buf = io.BytesIO()
     with wave.open(buf, 'wb') as audio:
         audio.setparams((1, 2, 8000, 0, 'NONE', ''))
-        audio.writeframes(b'\x00\x00' * 4800)
+        audio.writeframes(b'\x00\x00' * 19200)
 
     def intercept(route):
         req = route.request
@@ -172,6 +172,25 @@ def check(browser, width, height, native):
     page.press('#assistant-input','Enter')
     expect(loc('result')).to_contain_text('Example result')
     assert not any(p=='/fake-write' for _,p in calls)
+    # Opening an old conversation must not synthesize until the user presses Play.
+    history = dict(messages=[dict(role='assistant',content='A restored answer.')])
+    page.route('**/api/chat/history?*',lambda route:route.fulfill(
+        content_type='application/json',body=json.dumps(history)))
+    page.reload()
+    expect(page.locator('#assistant-message')).to_have_text('A restored answer.')
+    picker = page.locator('#assistant-voice-select')
+    expect(picker).to_have_value('formant-us')
+    expect(picker.locator('option')).to_have_count(2)
+    assert len(jobs)==2
+    play = page.locator('#assistant-play-pause')
+    play.click()
+    expect(play).to_have_text('Cancel')
+    expect(play).to_have_text('Pause',timeout=7500)
+    assert jobs[-1]['input']=='A restored answer.' and jobs[-1]['voice']=='formant-us'
+    expect(play).to_have_text('Play')
+    play.click()
+    expect(play).to_have_text('Pause')
+    assert len(jobs)==3
     assert not errors,errors
     page.close()
     print('PASS',width,height,'WebMCP',native)

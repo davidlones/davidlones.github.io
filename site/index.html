@@ -1497,6 +1497,9 @@
     padding: 3px 8px;
     font-size: 11px;
   }
+  #assistant-voice-row { flex: 1 1 100%; min-width: 0; align-items: center; gap: 6px; font-size: 12px; }
+  #assistant-voice-row:not([hidden]) { display: flex; }
+  #assistant-voice-select { flex: 1; min-width: 0; height: 30px; color: navy; background: white; font: inherit; }
   .assistant-actions button {
     flex: 1 1 120px;
     min-height: 24px;
@@ -2304,6 +2307,7 @@
       <div class="assistant-actions">
         <button id="assistant-help-button" type="button" title="Show orb assistant help">Help</button>
         <button id="assistant-about-button" type="button" title="Show orb assistant about">About</button>
+        <label id="assistant-voice-row" hidden>Voice<select id="assistant-voice-select" disabled><option>Loading voices…</option></select></label>
         <button id="assistant-play-pause" type="button" title="Play or pause assistant audio">Play</button>
         <button id="assistant-read-page" type="button" disabled title="Read the current page aloud">Read Page Aloud</button>
         <button id="assistant-load-audio" class="assistant-file-button" type="button" title="Play the built-in music loop through the orb">Play Music</button>
@@ -2877,7 +2881,7 @@
 
 <button id="screensaver-audio-resume" type="button" hidden>Tap for sound</button>
 <script id="assistant-default-answers" type="application/json">{"version": 1, "generated_at": "2026-10-03T05:03:48.431286+00:00", "expires_at": 1791090228431.2861, "sources": ["/README.md", "/site-index.json", "/index.html"], "answers": {"what is sol": {"message": "Sol is David's local-first archive and assistant. Sol-37 brings together writing, research, software experiments, media, and technology projects in a retro desktop. Open an icon to explore, use the archive browser at /sitemap.html, or ask the assistant about the page you're reading.", "grounded": true}, "what are the main parts of this archive": {"message": "The archive includes writing and research, software and simulation projects, audio and video, and technical documentation. The desktop and Start menu open individual projects; /sitemap.html is the full archive browser. Sol Assistant provides conversational access, while the Site Server Manual explains the site's operation.", "grounded": true}, "how does this site work": {"message": "Sol-37 serves a collection of static pages inside a Windows-style desktop. Icons and the Start menu open pages or embedded programs. Local services add chat, voice, search, media playlists, and other live features. For details, open the Site Server Manual at /site-server.html.", "grounded": true}, "what can i open from here": {"message": "Use a desktop icon or the Start menu. Current destinations include David Lones \u2014 Parker County Technology Support, Site Map \u2014 Archive Directory, Sol Assistant \u2014 Cognitive Buddy, Star Map \u2014 StarFinder II, Public Logbook \u2014 IRC Relay, Media Player \u2014 Video Loop, Radio Observatory \u2014 Sol Site Receiver, Stardate Console \u2014 Chronology Lab, DOSBox \u2014 C:\\\\WINDOWS\\\\, Barn Swallow Pad \u2014 Contact Console, AirBits \u2014 Acoustic File Modem, Clippy 98 \u2014 Independent Microsoft Agent. Browse /sitemap.html for the full catalog.", "grounded": true}, "what changed on the site recently": {"message": "The public index checked on 2026-10-03 lists these recently modified desktop pages:\n\u2022 2026-10-01: David Lones | Parker County Technology Support (/services/index.html)\n\u2022 2026-08-30: Sol T-Dongle Universal Node | Sol-37 (/sol-tdongle.html)\n\u2022 2026-08-27: Local AI Dashboard (/dashboard/index.html)\n\u2022 2026-08-18: Radio Observatory (/programs/radio.html)\n\nThese are indexed modification dates, not a claim that each page was newly published. Open the Site Server Manual for how the site works, or the archive browser at /sitemap.html for the full catalog.", "grounded": true}, "what is new in the archive": {"message": "The public index checked on 2026-10-03 lists these recently modified desktop pages:\n\u2022 2026-10-01: David Lones | Parker County Technology Support (/services/index.html)\n\u2022 2026-08-30: Sol T-Dongle Universal Node | Sol-37 (/sol-tdongle.html)\n\u2022 2026-08-27: Local AI Dashboard (/dashboard/index.html)\n\u2022 2026-08-18: Radio Observatory (/programs/radio.html)\n\nThese are indexed modification dates, not a claim that each page was newly published. Open the Site Server Manual for how the site works, or the archive browser at /sitemap.html for the full catalog.", "grounded": true}}}</script>
-<script src="/assets/sol-resident.js?v=1"></script>
+<script src="/assets/sol-resident.js?v=2"></script>
 <script src="/assets/hue-visualizer.js?v=20261004-audio-gesture"></script>
 <script>
 (function(){
@@ -3012,7 +3016,7 @@
   const ASSISTANT_CONTEXT_FETCH_TIMEOUT_MS = 9000;
   const ASSISTANT_SPEECH_CACHE_LIMIT = 8;
   const ASSISTANT_READ_ALOUD_PREFETCH_DELAY_MS = 700;
-  const ASSISTANT_SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAIlYAAESsAAACABAAZGF0YQAAAAA=';
+  const ASSISTANT_SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRrQBAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YZABAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA';
   const ASSISTANT_CHAT_URL = '/api/chat';
   const ASSISTANT_CHAT_HISTORY_URL = '/api/chat/history';
   const ASSISTANT_CHAT_DELETE_URL = '/api/chat/delete';
@@ -3138,6 +3142,7 @@
     <ul>
       <li>Tap the minimized orb to open Sol. Tap again to play or pause audio.</li>
       <li><strong>Ask</strong> uses the front window for context. A suggested question sends immediately and keeps your draft.</li>
+      <li>Choose a Voice, then Play to hear the displayed reply. Pause and Resume keep your position. SOL creates temporary recordings for public voices. Anyone with the recording link can listen. Tools → Speech &amp; playback has speed and download controls.</li>
       <li><strong>Play Music</strong> loads the built-in hold-music playlist through the orb.</li>
       <li><strong>Choose File</strong> or drag an audio file onto the orb to play your own track.</li>
       <li><strong>Read Page Aloud</strong> reads the active page. The speaker button controls automatic voice replies.</li>
@@ -3841,14 +3846,14 @@
       Boolean(assistantState.localAudioUrl) ||
       Boolean(assistantState.speechQueue.length) ||
       Boolean(assistantState.speechPlaybackPending);
-    const label = isPlaying ? 'Pause' : (assistantState.playbackPaused && hasPlayback ? 'Resume' : 'Play');
+    const label = isPlaying ? 'Pause' : assistantState.speechPlaybackPending ? 'Cancel' : (assistantState.playbackPaused && hasPlayback ? 'Resume' : 'Play');
     assistantPlayPauseBtn.textContent = label;
     assistantPlayPauseBtn.title =
       label === 'Pause'
         ? 'Pause assistant audio'
         : label === 'Resume'
           ? 'Resume assistant audio'
-          : 'Play assistant audio';
+          : label === 'Cancel' ? 'Cancel speech preparation' : 'Play assistant audio';
     assistantPlayPauseBtn.setAttribute('aria-label', assistantPlayPauseBtn.title);
     assistantPlayPauseBtn.disabled = !hasPlayback && !currentAssistantSpeechText();
   }
@@ -4515,15 +4520,16 @@
   }
 
   async function unlockAssistantAudio(options = {}) {
-    try {
-      await assistantVisualizer.unlock();
-    } catch {}
+    // Start native playback in the tap handler, before any asynchronous work.
+    const priming = options.manual ? primeAssistantSpeechElement() : null;
+    // Native speech can start even when Web Audio remains suspended.
+    void assistantVisualizer.unlock().catch(() => {});
     if (!options.manual && !isMobile()) {
       assistantState.voiceUnlocked = true;
       return;
     }
     if (options.manual) {
-      const speechPrimed = await primeAssistantSpeechElement();
+      const speechPrimed = await priming;
       assistantState.voiceUnlocked = !isMobile() || speechPrimed;
       return;
     }
@@ -4531,7 +4537,7 @@
 
   async function primeAssistantSpeechElement() {
     if (!assistantSpeechAudio || !isMobile()) return false;
-    if (assistantSpeechAudio.dataset.mobilePrimed === 'true') return true;
+    if (assistantSpeechAudio.dataset.mobilePrimed === 'true' || assistantSpeechAudio.src) return true;
     const existingSrc = assistantSpeechAudio.getAttribute('src') || '';
     const previousMuted = assistantSpeechAudio.muted;
     const previousVolume = Number(assistantSpeechAudio.volume || 1);
@@ -4811,7 +4817,7 @@
   function isStarMapGravityWindow(win) {
     if (!win || win.classList.contains('hidden')) return false;
     const target = currentEmbeddedTarget(win) || sanitizeShareTarget(rawTargetUrlForWindow(win));
-    return /\/programs\/star-map\.html(?:[?#].*)?$/i.test(String(target || ''));
+    return /^(?:\/)?programs\/star-map\.html(?:[?#].*)?$/i.test(String(target || ''));
   }
 
   function activeStarMapVisualizerWindow() {
@@ -5251,6 +5257,7 @@
       await startAssistantBroadcast(assistantState.broadcastState);
       return;
     }
+    const resumeSpeech = assistantState.playbackPaused;
     assistantState.playbackPaused = false;
     let resumedMedia = false;
     if (assistantAudio.src && assistantAudio.paused && !assistantAudio.ended) {
@@ -5259,7 +5266,7 @@
       resumedMedia = true;
     }
     const speechPlaybackEl = assistantSpeechPlaybackEl();
-    if (speechPlaybackEl?.src && speechPlaybackEl.paused && !speechPlaybackEl.ended) {
+    if (resumeSpeech && speechPlaybackEl?.src && speechPlaybackEl.paused && !speechPlaybackEl.ended) {
       await assistantVisualizer.unlock();
       applyAssistantScreensaverOutputMute();
       await ensureAssistantSpeechVisualizerLane();
@@ -5304,7 +5311,26 @@
       syncAssistantPlaybackUi();
       return;
     }
+    if (assistantState.playbackPaused && isMobile() && assistantSpeechAudio.src && assistantState.speechQueue.length) {
+      // A second gesture can authorize an already prepared recording on Safari.
+      try {
+        await assistantSpeechAudio.play();
+        assistantState.playbackPaused = false;
+        assistantState.voiceUnlocked = true;
+      } catch (error) { handleAssistantVoiceError(error, {manual:true}); }
+      return;
+    }
+    if (assistantState.speechPlaybackPending) {
+      cancelAssistantSpeechSequence({pauseAudio:true});
+      setAssistantStatus('Stopped waiting for speech');
+      return;
+    }
+    setAssistantStatus('Preparing playback…');
     await unlockAssistantAudio({ manual: true });
+    if (!assistantState.voiceUnlocked) {
+      setAssistantStatus('Audio blocked · tap Play again');
+      return;
+    }
     try {
       await resumeAssistantPlayback({ force: true, ...options });
     } catch (error) {
@@ -5656,9 +5682,8 @@
     if (speechPlaybackEl) {
       speechPlaybackEl.currentTime = 0;
     }
-    await assistantVisualizer.unlock();
     applyAssistantScreensaverOutputMute();
-    await ensureAssistantSpeechVisualizerLane();
+    if (!ASSISTANT_NATIVE_SPEECH_OUTPUT) await ensureAssistantSpeechVisualizerLane();
     if (options.sequenceToken !== undefined && options.sequenceToken !== assistantState.speechSequenceToken) return;
     resident?.speed();
     await speechPlaybackEl.play();
@@ -5707,6 +5732,7 @@
     const label = total > 1 ? `Synthesizing narration ${index + 1}/${total}` : 'Synthesizing voice';
     setAssistantStatus(label);
     assistantState.speechPlaybackPending = true;
+    syncAssistantPlaybackUi();
     try {
       await playAssistantSpeech(chunk, {
         ...options,
@@ -5723,11 +5749,19 @@
       }
     } catch (error) {
       if (token === assistantState.speechSequenceToken) {
-        cancelAssistantSpeechSequence({ pauseAudio: true });
-        handleAssistantVoiceError(error, { manual: true });
+        if (isAssistantVoicePermissionError(error) && assistantSpeechPlaybackEl()?.src) {
+          assistantState.playbackPaused = true;
+          setAssistantStatus('Audio ready · tap Resume');
+        } else {
+          cancelAssistantSpeechSequence({ pauseAudio: true });
+          handleAssistantVoiceError(error, { manual: true });
+        }
       }
     } finally {
-      if (token === assistantState.speechSequenceToken) assistantState.speechPlaybackPending = false;
+      if (token === assistantState.speechSequenceToken) {
+        assistantState.speechPlaybackPending = false;
+        syncAssistantPlaybackUi();
+      }
     }
   }
 
@@ -5760,6 +5794,11 @@
   async function playAssistantSpeechSequence(text, options = {}) {
     const force = Boolean(options.force);
     if ((!assistantState.voiceEnabled && !force) || !assistantState.voiceUnlocked || assistantState.closed) return;
+    if (!options.voice && !options.screensaver && resident?.voiceReady?.()) {
+      const token = assistantState.speechSequenceToken;
+      await resident.voiceReady();
+      if (token !== assistantState.speechSequenceToken || assistantState.closed) return;
+    }
     const voice = options.voice || (options.screensaver ? '' : resident?.voice);
     const queued = Boolean(voice && resident?.hasVoice(voice) && !options.screensaver);
     const chunks = splitAssistantSpeechText(text, queued ? 4000 : options.maxChunkChars || 1500, queued);
@@ -9524,6 +9563,7 @@
     focusDesktopAssistant({ compose: false });
     setAssistantStatus('Loading page to read');
     try {
+      const unlocking = unlockAssistantAudio({ manual: true });
       const context = suppliedContext || await activeAssistantReadAloudContext();
       if (!context) {
         setAssistantStatus('No page open to read');
@@ -9538,7 +9578,8 @@
       }
       const cachedSpeechUrl = getAssistantSpeechCacheUrl(speechText, voice);
       setAssistantReadAloudPreview(context, speechText);
-      await unlockAssistantAudio({ manual: true });
+      await unlocking;
+      if (!assistantState.voiceUnlocked) return setAssistantStatus('Audio blocked · tap Read Page Aloud again');
       if (preserveMedia) cancelAssistantSpeechSequence({ pauseAudio: true });
       else stopAssistantPlayback();
       if (!cachedSpeechUrl) {
@@ -9801,6 +9842,7 @@
       cache: loadAssistantPageCache, clear: clearAssistantPageCache, stopPrefetch: cancelAssistantReadAloudPrefetch,
       suppressToast: () => hideSecondaryFeatureToast({remember:false}),
       speech: () => [assistantSpeechAudio, assistantSpeechOutputAudio].filter(Boolean),
+      resetSpeech: () => cancelAssistantSpeechSequence({pauseAudio:true}),
       playing: isAssistantAudioPlaying, speak: playAssistantSpeechSequence, unlock: unlockAssistantAudio,
       read: readCurrentPageAloud, stop: () => stopAssistantPlayback({clearSource:true}),
       toggle: () => toggleAssistantPlayback({force:true}), chat: ASSISTANT_CHAT_URL
