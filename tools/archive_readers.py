@@ -184,6 +184,17 @@ def markdown(text, path, fallback, available):
         ):
             val = val[val.index("/davedot/") :]
         if val.startswith("#"):
+            # The preserved timeline has four year links without destination IDs.
+            if (
+                path == "posts/2025.md"
+                and val[1:] not in seen
+                and val in {"#2014", "#2016", "#2018", "#2020"}
+                and "footer--references" in seen
+            ):
+                tag["href"] = "#footer--references"
+                tag["aria-label"] = "Timeline references for " + val[1:]
+            if not tag.get_text(strip=True) and not tag.find("img", alt=True):
+                tag.string = tag.get("aria-label") or "Section " + val[1:]
             continue
         try:
             u = urlsplit(urljoin(ORIGIN + "/" + path, val))
