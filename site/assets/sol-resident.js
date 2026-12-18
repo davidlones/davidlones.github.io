@@ -101,6 +101,7 @@ window.mountSolResident = function mountSolResident(shell) {
   }
   function paint() {
     $('orb-voice').disabled = !!env.generation || state.busy;
+    $('assistant-voice-select').disabled = !!env.generation || state.busy || !env.voices.size;
     $('orb-preview').disabled = $('orb-replay').disabled = state.busy || !!env.generation;
     const text = $('assistant-status').textContent;
     root.dataset.phase = !navigator.onLine || /error|failed|offline|unavailable|timed out|degraded/i.test(text) ? 'fault'
@@ -451,23 +452,52 @@ window.mountSolResident = function mountSolResident(shell) {
   };
 
   const voice = $('orb-voice'), rate = $('orb-rate'), save = $('orb-download');
-  async function voices() {
-    return task('Loading public voices',async signal => {
-      const d = await json('/v1/audio/voices',{signal});
+  const quickVoice = $('assistant-voice-select');
+  $('assistant-voice-row').hidden = false;
+  let loadingVoices;
+  function voices() {
+    if (loadingVoices) return loadingVoices;
+    const control = new AbortController();
+    const timeout = setTimeout(() => control.abort(), 8000);
+    loadingVoices = json('/v1/audio/voices',{signal:control.signal}).then(d => {
       const profiles = d.voices.filter(v => v.access === 'public' && /^[a-z0-9-]+$/.test(v.id));
+      if (!profiles.length) throw Error('No public voices');
       env.voices = new Set(profiles.map(v => v.id));
-      voice.replaceChildren(new Option('Default desktop audio',''),...profiles.map(v => new Option(v.id + ' · ' + v.description,v.id)));
-      report(profiles.length + ' public voices · selection applies in this tab');
+      let selected;
+      try { selected = sessionStorage.getItem('sol-orb-voice'); } catch {}
+      if (selected !== '' && !env.voices.has(selected)) selected = env.voices.has('formant-us') ? 'formant-us' : profiles[0].id;
+      for (const picker of [voice,quickVoice]) {
+        picker.replaceChildren(new Option('Classic desktop audio',''),
+          ...profiles.map(v => new Option(v.description + ' · ' + v.id,v.id)));
+        picker.value = selected;
+      }
+      if (mode.value === 'voice') report(profiles.length + ' public voices · selection applies in this tab');
+    }).catch(() => {
+      quickVoice.replaceChildren(new Option('Classic audio · retry in Tools',''));
+      if (mode.value === 'voice') report('Voice catalog unavailable. Reopen Speech to retry.');
+    }).finally(() => {
+      loadingVoices = null;
+      clearTimeout(timeout);
+      paint();
     });
+    return loadingVoices;
   }
-  voice.onchange = () => {
+  for (const picker of [voice,quickVoice]) picker.onchange = () => {
+    voice.value = quickVoice.value = picker.value;
+    try { sessionStorage.setItem('sol-orb-voice',picker.value); } catch {}
     shell.stopPrefetch();
-    report(voice.value ? 'Use Preview to hear this voice. Speech can be saved for about 15 minutes.' : 'Desktop voice restored.');
+    if (!state.broadcastMode && !state.musicScreensaverActive && state.speechQueue.length) shell.resetSpeech();
+    const message = voice.value ? 'Voice: ' + voice.value + ' · tap Play' : 'Classic desktop audio selected';
+    shell.status(message);
+    report(message);
   };
+  void voices();
   const speed = () => { for (const audio of shell.speech()) audio.playbackRate = Number(rate.value); };
   rate.onchange = speed;
   const abortSpeech = () => env.generation?.abort();
+  let lastRecording;
   async function record(input, id) {
+    if (lastRecording?.input === input && lastRecording.id === id && save.href.startsWith('blob:')) return save.href;
     if (!env.voices.has(id)) throw Error('Voice unavailable');
     abortSpeech();
     const c = new AbortController();
@@ -496,6 +526,7 @@ window.mountSolResident = function mountSolResident(shell) {
       if (!blob.size) throw Error('Empty recording');
       clearAudio();
       save.href = URL.createObjectURL(blob);
+      lastRecording = {input,id};
       save.hidden = false;
       progress('Speech ready');
       return save.href;
@@ -510,6 +541,7 @@ window.mountSolResident = function mountSolResident(shell) {
     }
   }
   function clearAudio() {
+    lastRecording = null;
     if (save.href.startsWith('blob:')) URL.revokeObjectURL(save.href);
     save.removeAttribute('href');
     save.hidden = true;
@@ -645,6 +677,6 @@ window.mountSolResident = function mountSolResident(shell) {
     } else open(view);
     return true;
   }
-  return {source,update,paint,record,abortSpeech,speed,command,chat:close,get pending(){return !!env.task;},hasVoice:id => env.voices.has(id),
+  return {source,update,paint,record,voiceReady:() => loadingVoices,abortSpeech,speed,command,chat:close,get pending(){return !!env.task;},hasVoice:id => env.voices.has(id),
     get voice() { return voice.value; }};
 };
