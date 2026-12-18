@@ -455,6 +455,7 @@ window.mountSolResident = function mountSolResident(shell) {
   const quickVoice = $('assistant-voice-select');
   $('assistant-voice-row').hidden = false;
   let loadingVoices;
+  const neural = new Set();
   function voices() {
     if (loadingVoices) return loadingVoices;
     const control = new AbortController();
@@ -463,6 +464,8 @@ window.mountSolResident = function mountSolResident(shell) {
       const profiles = d.voices.filter(v => v.access === 'public' && /^[a-z0-9-]+$/.test(v.id));
       if (!profiles.length) throw Error('No public voices');
       env.voices = new Set(profiles.map(v => v.id));
+      neural.clear();
+      for (const v of profiles) if (/chatterbox/i.test(v.engine)) neural.add(v.id);
       let selected;
       try { selected = sessionStorage.getItem('sol-orb-voice'); } catch {}
       if (selected !== '' && !env.voices.has(selected)) selected = env.voices.has('formant-us') ? 'formant-us' : profiles[0].id;
@@ -495,6 +498,40 @@ window.mountSolResident = function mountSolResident(shell) {
   const speed = () => { for (const audio of shell.speech()) audio.playbackRate = Number(rate.value); };
   rate.onchange = speed;
   const abortSpeech = () => env.generation?.abort();
+  // Keep only tab-local receipts. A cancelled wait or lost response must
+  // not enqueue a second copy of the same recording on the next tap.
+  const receipts = new Map();
+  const path = '/v1/audio/jobs';
+  function receipt(input,id) {
+    const key = JSON.stringify([id,input]);
+    let item = receipts.get(key);
+    receipts.delete(key);
+    if (!item || Date.now() >= item.until) {
+      item = {request:crypto.randomUUID().replaceAll('-',''),until:Date.now()+840000};
+    }
+    receipts.set(key,item);
+    while (receipts.size>12) receipts.delete(receipts.keys().next().value);
+    return item;
+  }
+  function submit(input,id,item) {
+    if (!item.submission) {
+      const control = new AbortController();
+      const timeout = setTimeout(() => control.abort(),30000);
+      item.submission = json(path,post({input,voice:id,response_format:'mp3',request_id:item.request},control.signal))
+        .then(job => {
+          if (!/^[a-f0-9]{48}$/.test(job.id)) throw Error('Invalid speech receipt');
+          item.url = path + '/' + job.id;
+          return job;
+        }).catch(error => { item.submission = null; throw error; })
+        .finally(() => clearTimeout(timeout));
+    }
+    return item.submission;
+  }
+  function prepareNext(input,id) {
+    if (!input || !env.voices.has(id)) return;
+    const item = receipt(input,id);
+    if (!item.url) void submit(input,id,item).catch(() => {});
+  }
   let lastRecording;
   async function record(input, id) {
     if (lastRecording?.input === input && lastRecording.id === id && Date.now() < lastRecording.until && save.href) return save.href;
@@ -503,22 +540,45 @@ window.mountSolResident = function mountSolResident(shell) {
     const c = new AbortController();
     const signal = c.signal;
     env.generation = c;
+    paint();
     const timer = setTimeout(() => c.abort(), 900000);
-    const path = '/v1/audio/jobs';
-    const progress = text => { shell.status(text); if (mode.value === 'voice') report(text); };
+    const item = receipt(input,id);
+    const started = Date.now();
+    let phase = item.url ? 'Checking speech' : 'Submitting speech';
+    const progress = text => {
+      if (signal.aborted) return;
+      const elapsed = Math.floor((Date.now()-started)/1000);
+      text += elapsed ? ' · '+elapsed+'s' : '';
+      shell.status(text);
+      if (mode.value === 'voice') report(text);
+    };
+    const clock = setInterval(() => progress(phase),1000);
     try {
-      progress('Submitting speech');
-      let job = await json(path,post({input,voice:id,response_format:'mp3',request_id:crypto.randomUUID().replaceAll('-','')},signal));
-      if (!/^[a-f0-9]{48}$/.test(job.id)) throw Error('Invalid speech receipt');
-      const status = path + '/' + job.id;
+      progress(phase);
+      let job = item.ready || (item.url ? await json(item.url,{signal}) : await submit(input,id,item));
+      signal.throwIfAborted();
+      const status = item.url;
+      let polls = 0;
       while (['queued','running'].includes(job.status)) {
         const p = job.progress;
-        progress('Speech ' + job.status + (p ? ' · ' + p.completed + '/' + p.total : ''));
-        await new Promise(resolve => setTimeout(resolve,1800));
+        phase = job.status === 'queued' ? 'Waiting for speech engine'
+          : p?.completed ? 'Rendering speech · '+p.completed+'/'+p.total : 'Preparing '+id;
+        progress(phase);
+        // The POST receipt is queued even on an idle gateway. Check it promptly.
+        const delay = polls++ === 0 ? 300 : polls < 5 ? 850 : 1800;
+        await new Promise(resolve => setTimeout(resolve,delay));
         signal.throwIfAborted();
         job = await json(status,{signal});
+        signal.throwIfAborted();
       }
-      if (job.status !== 'completed') throw Error('Speech failed · ' + (job.failure || 'unknown state'));
+      if (job.status !== 'completed') {
+        item.until = 0;
+        throw Error('Speech failed · ' + (job.failure || 'unknown state'));
+      }
+      item.ready = job;
+      item.until = (Date.parse(job.expires_at) || Date.now()+600000) - 10000;
+      phase = 'Loading recording';
+      progress(phase);
       // Native media clients seek with Range. Keep the same-origin, short-lived
       // job URL intact instead of forcing WebKit to decode a downloaded blob.
       let url = status + '/audio';
@@ -530,7 +590,7 @@ window.mountSolResident = function mountSolResident(shell) {
         if (!blob.size) throw Error('Empty recording');
         url = URL.createObjectURL(blob);
       }
-      clearAudio();
+      clearAudio(false);
       save.href = url;
       const until = shell.nativeSpeech ? (Date.parse(job.expires_at) || Date.now()+600000) - 10000 : Infinity;
       lastRecording = {input,id,until};
@@ -538,16 +598,19 @@ window.mountSolResident = function mountSolResident(shell) {
       progress('Speech ready');
       return save.href;
     } catch (error) {
+      if (error.message === 'HTTP 404') item.until = 0;
       if (signal.aborted) throw Error('Speech wait cancelled or timed out');
       if (mode.value === 'voice') report('Speech failed · ' + error.message);
       throw error;
     } finally {
+      clearInterval(clock);
       clearTimeout(timer);
       if (env.generation === c) env.generation = null;
       paint();
     }
   }
-  function clearAudio() {
+  function clearAudio(reset = true) {
+    if (reset) receipts.clear();
     lastRecording = null;
     if (save.href.startsWith('blob:')) URL.revokeObjectURL(save.href);
     save.removeAttribute('href');
@@ -641,7 +704,7 @@ window.mountSolResident = function mountSolResident(shell) {
     report(data.messages.filter(m => ['user','assistant'].includes(m.role)).slice(-12)
       .map(m => m.role + ' · ' + m.content).join('\n\n') || 'No saved turns');
   });
-  $('orb-clear').onclick = () => { shell.clear(); refresh(); report('Local page cache cleared'); };
+  $('orb-clear').onclick = () => { shell.clear(); clearAudio(); refresh(); report('Local page cache cleared'); };
   $('orb-reset').onclick = event => {
     if (!event.isTrusted || state.busy || env.task || state.broadcastMode || state.musicScreensaverActive) return report('Wait for active tasks to finish.');
     if (!confirm('Start fresh on this device? This discards drafts and cached page answers. Server records may remain.')) return;
@@ -684,6 +747,6 @@ window.mountSolResident = function mountSolResident(shell) {
     } else open(view);
     return true;
   }
-  return {source,update,paint,record,voiceReady:() => loadingVoices,abortSpeech,speed,command,chat:close,get pending(){return !!env.task;},hasVoice:id => env.voices.has(id),
+  return {source,update,paint,record,prepareNext,isNeural:id => neural.has(id),voiceReady:() => loadingVoices,abortSpeech,speed,command,chat:close,get pending(){return !!env.task;},hasVoice:id => env.voices.has(id),
     get voice() { return voice.value; }};
 };
