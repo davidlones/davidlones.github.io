@@ -98,6 +98,10 @@
 </script>
 <style>
   .assistant-boot-hidden #desktop-assistant { display: none !important; }
+  .archive-skip { position:fixed; left:1rem; top:-20rem; z-index:2147483647; padding:1rem; background:white; color:navy; }
+  .archive-skip:focus { top:1rem; outline:3px solid navy; }
+  .crawl-spine:focus-within { position:fixed; top:0; left:0; z-index:2147483646; width:auto; height:auto; max-height:60vh; padding:1em; overflow:auto; background:white; }
+  .crawl-spine a:focus { outline:3px solid navy; }
   .crawl-spine {
     position: absolute;
     left: -9999px;
@@ -2028,7 +2032,11 @@
 <script defer src="/assets/sol-root-webmcp.js?v=20261217.1"></script>
 </head>
 <body>
-  <nav class="crawl-spine" aria-label="Crawler-visible site links">
+  <a class="archive-skip" href="/documents/">Skip the desktop and read the archive</a>
+  <noscript><div style="position:fixed;top:0;left:0;right:0;padding:1em;background:white;color:black;z-index:2147483647">
+    <a href="/documents/">Browse documents without scripts</a> · <a href="/legacy.html">Compatible interface</a> · <a href="/documents/programs.html">Program guide</a>
+  </div></noscript>
+  <nav class="crawl-spine" aria-label="Site navigation">
     <a href="/">Sol-37 shell</a>
     <a href="/root-capabilities.html">Public API capability catalog</a>
     <a href="/sitemap.html">Site map</a>
@@ -7072,6 +7080,7 @@
     ensureTaskButton(winEl);
 
     if (winEl.classList.contains('hidden')) {
+      if (document.activeElement?.matches('.desktop a.icon, #start-button')) winEl.returnFocus = document.activeElement;
       wireWindowEvents(winEl);
       delete winEl.dataset.minimized;
       winEl.classList.remove('hidden');
@@ -7420,6 +7429,15 @@
   function wireWindowEvents(win) {
     if (win.dataset.wired) return;
     win.dataset.wired = 'true';
+    const caption = win.querySelector('.titlebar .title');
+    if (caption && !win.hasAttribute('aria-label')) {
+      caption.id ||= win.id + '-caption';
+      win.setAttribute('aria-labelledby', caption.id);
+    }
+    win.setAttribute('role', 'region');
+    win.addEventListener('focusin', () => {
+      if (!win.classList.contains('hidden')) markWindowActive(win);
+    });
 
     const handle = win.querySelector('[data-drag-handle]');
     let dragging = false, offX = 0, offY = 0;
@@ -7466,6 +7484,7 @@
 
         if (act === 'close') {
           closePseudoWindow(win, taskBtn);
+          (win.returnFocus?.isConnected ? win.returnFocus : document.querySelector('.desktop a.icon'))?.focus({preventScroll:true});
         } else if (act === 'back') {
           const frame = win.querySelector('iframe.doc-frame');
           try {
@@ -7481,6 +7500,7 @@
           win.dataset.minimized = 'true';
           win.classList.add('hidden');
           taskBtn.classList.remove('active');
+          if (btn === document.activeElement || document.activeElement === document.body) taskBtn.focus({preventScroll:true});
           syncEmbeddedWindowStates();
         } else if (act === 'maximize') {
           if (win.classList.contains('maximized') && canPopOutMaximizedWindow(win) && popOutWindow(win)) {
