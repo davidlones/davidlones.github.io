@@ -1497,6 +1497,9 @@
     padding: 3px 8px;
     font-size: 11px;
   }
+  #assistant-native-player:not([hidden]) { display:flex; align-items:center; gap:6px; margin-bottom:6px; }
+  #assistant-native-player audio { min-width:0; width:100%; height:44px; }
+  #assistant-open-mp3 { color:navy; font-size:12px; white-space:nowrap; padding:9px 2px; }
   #assistant-voice-row { flex: 1 1 100%; min-width: 0; align-items: center; gap: 6px; font-size: 12px; }
   #assistant-voice-row:not([hidden]) { display: flex; }
   #assistant-voice-select { flex: 1; min-width: 0; height: 30px; color: navy; background: white; font: inherit; }
@@ -2292,6 +2295,9 @@
         <div class="assistant-message" id="assistant-message"><span data-welcome>Ask a question or open a page to explore it with Sol.</span></div>
       </div>
       <section id="sol-tools" hidden aria-label="Sol tools"></section>
+      <div id="assistant-native-player" hidden>
+        <a id="assistant-open-mp3" target="_blank" rel="noopener noreferrer">Open MP3</a>
+      </div>
       <div class="assistant-suggestions" id="assistant-suggestions">
         <button type="button" data-assistant-prompt="What is Sol?">What is Sol?</button>
         <button type="button" data-assistant-prompt="What changed on the site recently?">Recent changes</button>
@@ -2881,7 +2887,7 @@
 
 <button id="screensaver-audio-resume" type="button" hidden>Tap for sound</button>
 <script id="assistant-default-answers" type="application/json">{"version": 1, "generated_at": "2026-10-03T05:03:48.431286+00:00", "expires_at": 1791090228431.2861, "sources": ["/README.md", "/site-index.json", "/index.html"], "answers": {"what is sol": {"message": "Sol is David's local-first archive and assistant. Sol-37 brings together writing, research, software experiments, media, and technology projects in a retro desktop. Open an icon to explore, use the archive browser at /sitemap.html, or ask the assistant about the page you're reading.", "grounded": true}, "what are the main parts of this archive": {"message": "The archive includes writing and research, software and simulation projects, audio and video, and technical documentation. The desktop and Start menu open individual projects; /sitemap.html is the full archive browser. Sol Assistant provides conversational access, while the Site Server Manual explains the site's operation.", "grounded": true}, "how does this site work": {"message": "Sol-37 serves a collection of static pages inside a Windows-style desktop. Icons and the Start menu open pages or embedded programs. Local services add chat, voice, search, media playlists, and other live features. For details, open the Site Server Manual at /site-server.html.", "grounded": true}, "what can i open from here": {"message": "Use a desktop icon or the Start menu. Current destinations include David Lones \u2014 Parker County Technology Support, Site Map \u2014 Archive Directory, Sol Assistant \u2014 Cognitive Buddy, Star Map \u2014 StarFinder II, Public Logbook \u2014 IRC Relay, Media Player \u2014 Video Loop, Radio Observatory \u2014 Sol Site Receiver, Stardate Console \u2014 Chronology Lab, DOSBox \u2014 C:\\\\WINDOWS\\\\, Barn Swallow Pad \u2014 Contact Console, AirBits \u2014 Acoustic File Modem, Clippy 98 \u2014 Independent Microsoft Agent. Browse /sitemap.html for the full catalog.", "grounded": true}, "what changed on the site recently": {"message": "The public index checked on 2026-10-03 lists these recently modified desktop pages:\n\u2022 2026-10-01: David Lones | Parker County Technology Support (/services/index.html)\n\u2022 2026-08-30: Sol T-Dongle Universal Node | Sol-37 (/sol-tdongle.html)\n\u2022 2026-08-27: Local AI Dashboard (/dashboard/index.html)\n\u2022 2026-08-18: Radio Observatory (/programs/radio.html)\n\nThese are indexed modification dates, not a claim that each page was newly published. Open the Site Server Manual for how the site works, or the archive browser at /sitemap.html for the full catalog.", "grounded": true}, "what is new in the archive": {"message": "The public index checked on 2026-10-03 lists these recently modified desktop pages:\n\u2022 2026-10-01: David Lones | Parker County Technology Support (/services/index.html)\n\u2022 2026-08-30: Sol T-Dongle Universal Node | Sol-37 (/sol-tdongle.html)\n\u2022 2026-08-27: Local AI Dashboard (/dashboard/index.html)\n\u2022 2026-08-18: Radio Observatory (/programs/radio.html)\n\nThese are indexed modification dates, not a claim that each page was newly published. Open the Site Server Manual for how the site works, or the archive browser at /sitemap.html for the full catalog.", "grounded": true}}}</script>
-<script src="/assets/sol-resident.js?v=2"></script>
+<script src="/assets/sol-resident.js?v=3"></script>
 <script src="/assets/hue-visualizer.js?v=20261004-audio-gesture"></script>
 <script>
 (function(){
@@ -3052,7 +3058,8 @@
   ];
   const ASSISTANT_VISIBLE_VALUES = new Set(['1', 'true', 'show', 'on', 'open', 'yes']);
   const ASSISTANT_HIDDEN_VALUES = new Set(['0', 'false', 'hide', 'off', 'closed', 'no']);
-  const ASSISTANT_NATIVE_SPEECH_OUTPUT = isMobile();
+  const ASSISTANT_NATIVE_SPEECH_OUTPUT = isMobile() || /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const assistantRoot = $('#desktop-assistant');
   const assistantBubble = $('#assistant-bubble');
   const assistantAvatar = $('#assistant-avatar');
@@ -3082,6 +3089,19 @@
   const assistantAudio = $('#assistant-audio');
   const assistantSpeechAudio = $('#assistant-speech-audio');
   const assistantSpeechOutputAudio = $('#assistant-speech-output');
+  const nativePlayer = $('#assistant-native-player');
+  const openMP3 = $('#assistant-open-mp3');
+  if (ASSISTANT_NATIVE_SPEECH_OUTPUT) {
+    nativePlayer.prepend(assistantSpeechAudio);
+    assistantSpeechAudio.removeAttribute('aria-hidden');
+    assistantSpeechAudio.setAttribute('aria-label', 'SOL recording');
+    assistantSpeechAudio.controls = true;
+    openMP3.addEventListener('click', () => assistantSpeechAudio.pause());
+  }
+  function hideNativePlayer() {
+    nativePlayer.hidden = true;
+    openMP3.removeAttribute('href');
+  }
   const assistantPageAudio = $('#assistant-page-audio');
   const assistantOrbCanvas = $('#assistant-orb');
   const pushNotificationButton = $('#push-notification-button');
@@ -3873,7 +3893,8 @@
   }
 
   function isAssistantSpeechAudioPlaying() {
-    return isMediaElementActivelyPlaying(assistantSpeechPlaybackEl());
+    return assistantSpeechPlaybackEl().src !== ASSISTANT_SILENT_WAV_DATA_URI &&
+      isMediaElementActivelyPlaying(assistantSpeechPlaybackEl());
   }
 
   function isAssistantMediaLaneOccupied() {
@@ -4519,53 +4540,29 @@
     setAssistantStatus(error?.message || 'Voice unavailable');
   }
 
-  async function unlockAssistantAudio(options = {}) {
-    // Start native playback in the tap handler, before any asynchronous work.
-    const priming = options.manual ? primeAssistantSpeechElement() : null;
-    // Native speech can start even when Web Audio remains suspended.
-    void assistantVisualizer.unlock().catch(() => {});
-    if (!options.manual && !isMobile()) {
-      assistantState.voiceUnlocked = true;
-      return;
-    }
-    if (options.manual) {
-      const speechPrimed = await priming;
-      assistantState.voiceUnlocked = !isMobile() || speechPrimed;
-      return;
-    }
+  function requestSpeechOutput() {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    assistantSpeechAudio.defaultMuted = false;
+    assistantSpeechAudio.muted = false;
+    try { assistantSpeechAudio.volume = 1; } catch {}
   }
 
-  async function primeAssistantSpeechElement() {
-    if (!assistantSpeechAudio || !isMobile()) return false;
-    if (assistantSpeechAudio.dataset.mobilePrimed === 'true' || assistantSpeechAudio.src) return true;
-    const existingSrc = assistantSpeechAudio.getAttribute('src') || '';
-    const previousMuted = assistantSpeechAudio.muted;
-    const previousVolume = Number(assistantSpeechAudio.volume || 1);
-    const shouldClear = !existingSrc;
-    try {
-      if (shouldClear) {
+  async function unlockAssistantAudio(options = {}) {
+    if (ASSISTANT_NATIVE_SPEECH_OUTPUT) {
+      if (!options.manual) return;
+      // Start a silent sample at normal output level within the gesture. Never
+      // gate synthesis on its completion. The user can play the real MP3 directly.
+      assistantState.voiceUnlocked = true;
+      if (assistantState.currentSpeechScreensaver || isAssistantSpeechAudioPlaying()) return;
+      requestSpeechOutput();
+      if (!assistantSpeechAudio.src) {
         assistantSpeechAudio.src = ASSISTANT_SILENT_WAV_DATA_URI;
-        assistantSpeechAudio.load();
+        void assistantSpeechAudio.play().catch(() => {});
       }
-      assistantSpeechAudio.muted = true;
-      assistantSpeechAudio.volume = 0;
-      await assistantSpeechAudio.play();
-      assistantSpeechAudio.pause();
-      try {
-        assistantSpeechAudio.currentTime = 0;
-      } catch {}
-      assistantSpeechAudio.dataset.mobilePrimed = 'true';
-      return true;
-    } catch {
-      return false;
-    } finally {
-      assistantSpeechAudio.muted = previousMuted;
-      assistantSpeechAudio.volume = previousVolume;
-      if (shouldClear) {
-        assistantSpeechAudio.removeAttribute('src');
-        assistantSpeechAudio.load();
-      }
+      return;
     }
+    void assistantVisualizer.unlock().catch(() => {});
+    assistantState.voiceUnlocked = true;
   }
 
   function currentAssistantSpeechText() {
@@ -5202,6 +5199,7 @@
   function cancelAssistantSpeechSequence(options = {}) {
     const { pauseAudio = false } = options;
     resident?.abortSpeech();
+    if (pauseAudio) hideNativePlayer();
     assistantState.speechSequenceToken += 1;
     assistantState.speechQueue = [];
     assistantState.speechQueueIndex = 0;
@@ -5311,8 +5309,8 @@
       syncAssistantPlaybackUi();
       return;
     }
-    if (assistantState.playbackPaused && isMobile() && assistantSpeechAudio.src && assistantState.speechQueue.length) {
-      // A second gesture can authorize an already prepared recording on Safari.
+    if (assistantState.playbackPaused && ASSISTANT_NATIVE_SPEECH_OUTPUT && !nativePlayer.hidden) {
+      requestSpeechOutput();
       try {
         await assistantSpeechAudio.play();
         assistantState.playbackPaused = false;
@@ -5666,6 +5664,13 @@
     applyAssistantScreensaverOutputMute();
     updateAssistantSpeechMix();
     const speechPlaybackEl = assistantSpeechPlaybackEl();
+    if (ASSISTANT_NATIVE_SPEECH_OUTPUT && !screensaver) {
+      requestSpeechOutput();
+      nativePlayer.hidden = false;
+      const direct = playbackUrl.startsWith(location.origin + '/v1/audio/jobs/');
+      openMP3.hidden = !direct;
+      if (direct) openMP3.href = playbackUrl;
+    }
     assistantSpeechAudio.pause();
     speechPlaybackEl?.pause();
     assistantSpeechAudio.loop = false;
@@ -5749,7 +5754,10 @@
       }
     } catch (error) {
       if (token === assistantState.speechSequenceToken) {
-        if (isAssistantVoicePermissionError(error) && assistantSpeechPlaybackEl()?.src) {
+        if (!nativePlayer.hidden && !openMP3.hidden && !isAssistantVoicePermissionError(error)) {
+          cancelAssistantSpeechSequence({pauseAudio:false});
+          setAssistantStatus('Playback failed · try Open MP3');
+        } else if (isAssistantVoicePermissionError(error) && assistantSpeechPlaybackEl()?.src) {
           assistantState.playbackPaused = true;
           setAssistantStatus('Audio ready · tap Resume');
         } else {
@@ -6853,10 +6861,19 @@
       }
       syncAssistantSpeakingState();
     });
+    assistantSpeechAudio?.addEventListener('playing', () => {
+      if (!ASSISTANT_NATIVE_SPEECH_OUTPUT || nativePlayer.hidden) return;
+      assistantState.playbackPaused = false;
+      syncAssistantSpeakingState();
+    });
     assistantSpeechAudio?.addEventListener('play', () => {
       if (ASSISTANT_NATIVE_SPEECH_OUTPUT) syncAssistantSpeakingState();
     });
     assistantSpeechAudio?.addEventListener('pause', () => {
+      if (!nativePlayer.hidden && assistantSpeechAudio.paused && !assistantSpeechAudio.ended &&
+          !assistantState.speechPlaybackPending && assistantSpeechAudio.currentTime > 0) {
+        assistantState.playbackPaused = true;
+      }
       if (ASSISTANT_NATIVE_SPEECH_OUTPUT) syncAssistantSpeakingState();
     });
     assistantSpeechOutputAudio?.addEventListener('play', () => {
@@ -6898,7 +6915,7 @@
       syncAssistantSpeakingState();
     };
     assistantSpeechAudio?.addEventListener('ended', () => {
-      if (ASSISTANT_NATIVE_SPEECH_OUTPUT) handleAssistantSpeechEnded();
+      if (ASSISTANT_NATIVE_SPEECH_OUTPUT && assistantSpeechAudio.src !== ASSISTANT_SILENT_WAV_DATA_URI) handleAssistantSpeechEnded();
     });
     assistantSpeechOutputAudio?.addEventListener('ended', handleAssistantSpeechEnded);
 
@@ -9841,6 +9858,7 @@
       sessionKey: ASSISTANT_SESSION_KEY, session: getAssistantSession, history: ASSISTANT_CHAT_HISTORY_URL,
       cache: loadAssistantPageCache, clear: clearAssistantPageCache, stopPrefetch: cancelAssistantReadAloudPrefetch,
       suppressToast: () => hideSecondaryFeatureToast({remember:false}),
+      nativeSpeech: ASSISTANT_NATIVE_SPEECH_OUTPUT,
       speech: () => [assistantSpeechAudio, assistantSpeechOutputAudio].filter(Boolean),
       resetSpeech: () => cancelAssistantSpeechSequence({pauseAudio:true}),
       playing: isAssistantAudioPlaying, speak: playAssistantSpeechSequence, unlock: unlockAssistantAudio,
