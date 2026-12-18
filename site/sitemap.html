@@ -762,6 +762,8 @@
 <body>
   <section class="window">
     <div class="menubar">
+      <a href="/documents/" style="color:navy;padding:4px">Archive</a>
+      <noscript><a href="/documents/site-map.html">Browse the static site map</a></noscript>
       <div class="menu" data-menu="file">
         <button class="menu-button" type="button">File</button>
         <div class="menu-panel">
@@ -974,7 +976,7 @@
           { href: "posts/thesis.html", title: "Thesis", type: "HTML page", detail: "Nested cosmology page" },
           { href: "posts/timeline.html", title: "Timeline", type: "HTML page", detail: "Project 2025 timeline" },
           { href: "posts/2025.md", title: "2025 Notes", type: "Markdown", detail: "Markdown note" },
-          { href: "posts/test.md", title: "Test Note", type: "Markdown", detail: "Scratch note" },
+          { href: "documents/research.html", title: "Research reading list", type: "HTML", detail: "Independent HTML documents" },
           { href: "posts/index.json", title: "Posts Index Data", type: "JSON", detail: "Manifest powering the shell" }
         ]
       },
@@ -1216,6 +1218,7 @@
       const collectionId = base.sectionId || inferCollectionId({ ...base, href, dir, ext }) || fallbackSectionId || "support";
       return {
         href,
+        rawUrl: base.raw_url || "",
         dir,
         ext,
         size: Number.isFinite(base.size) ? base.size : null,
@@ -1318,7 +1321,8 @@
 
       manifest.forEach((entry) => {
         if (!entry?.href) return;
-        const href = entry.href.startsWith("screenplay-logs/") && entry.canonical_url
+        if (entry.raw_url) itemMap.delete(normalizeHref(entry.href));
+        const href = (entry.raw_url || entry.href.startsWith("screenplay-logs/")) && entry.canonical_url
           ? normalizeHref(new URL(entry.canonical_url).pathname) : normalizeHref(entry.href);
         const known = metadataByHref.get(href);
         itemMap.set(href, buildCatalogItem({ ...entry, href, ...(known || {}) }, known?.sectionId));
@@ -1418,8 +1422,8 @@
 
     function downloadUrlForItem(item) {
       if (!item?.href) return "";
-      const url = new URL(item.href, window.location.href);
-      if (isMarkdownLikeHref(item.href)) {
+      const url = new URL(item.rawUrl || item.href, window.location.href);
+      if (isMarkdownLikeHref(item.rawUrl || item.href)) {
         url.searchParams.set("format", "raw");
         url.searchParams.set("download", "1");
       }
@@ -1427,7 +1431,7 @@
     }
 
     function filenameForItem(item) {
-      const href = String(item?.href || "").split("#")[0].split("?")[0];
+      const href = String(item?.rawUrl || item?.href || "").split("#")[0].split("?")[0];
       const parts = href.split("/").filter(Boolean);
       return parts[parts.length - 1] || "download";
     }
