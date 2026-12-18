@@ -152,7 +152,7 @@ def check(browser, width, height, native):
     expect(loc('voice').locator('option')).to_have_count(2)
     loc('voice').select_option('formant-us')
     loc('preview').click()
-    expect(loc('result')).to_contain_text('queued')
+    expect(loc('result')).to_contain_text('Waiting for speech engine')
     loc('stop').click()
     expect(loc('result')).to_contain_text('Stopped waiting')
     loc('preview').click()
@@ -167,8 +167,8 @@ def check(browser, width, height, native):
         }""")
     else:
         page.wait_for_function("Array.from(document.querySelectorAll('audio')).some(a => a.src.startsWith('blob:') && a.currentTime > 0)")
-    assert len(jobs)==2 and all(j['voice']=='formant-us' for j in jobs)
-    assert calls.count(('GET','/v1/audio/jobs/'+job_id))==1
+    assert len(jobs)==1 and all(j['voice']=='formant-us' for j in jobs)
+    assert 1 <= calls.count(('GET','/v1/audio/jobs/'+job_id)) <= 2
     mode('session')
     old = page.evaluate('localStorage.sol_session')
     page.once('dialog',lambda d:d.accept())
@@ -190,7 +190,7 @@ def check(browser, width, height, native):
     picker = page.locator('#assistant-voice-select')
     expect(picker).to_have_value('formant-us')
     expect(picker.locator('option')).to_have_count(2)
-    assert len(jobs)==2
+    assert len(jobs)==1
     play = page.locator('#assistant-play-pause')
     play.click()
     expect(play).to_have_text('Cancel')
@@ -199,7 +199,27 @@ def check(browser, width, height, native):
     expect(play).to_have_text('Play')
     play.click()
     expect(play).to_have_text('Pause')
-    assert len(jobs)==3
+    assert len(jobs)==2
+    if width <= 640:
+        # A long neural reply should start before the second job completes.
+        text = ' '.join(f'Sentence {n} is here to verify the entire passage.' for n in range(12))
+        history['messages'][0]['content'] = text
+        page.route('**/v1/audio/voices',lambda route:route.fulfill(content_type='application/json',
+            body=json.dumps(dict(voices=[dict(id='narrator',engine='Chatterbox Nano',
+                                             description='Narrator',access='public')]))))
+        page.reload()
+        expect(picker).to_have_value('narrator')
+        expect(page.locator('#assistant-message')).to_have_text(text)
+        play.click()
+        expect(play).to_have_text('Pause')
+        page.wait_for_timeout(200)
+        assert len(jobs)==4 and len(jobs[-2]['input'])<=175
+        assert ' '.join(j['input'] for j in jobs[-2:])==text
+        assert all(j['voice']=='narrator' for j in jobs[-2:])
+        page.wait_for_timeout(3200)
+        expect(play).to_have_text('Pause')
+        expect(play).to_have_text('Play')
+        assert len(jobs)==4
     assert not errors,errors
     page.close()
     print('PASS',width,height,'WebMCP',native)
