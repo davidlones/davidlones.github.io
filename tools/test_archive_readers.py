@@ -49,6 +49,13 @@ a < b
         self.assertNotIn("<script>", body)
         self.assertNotIn('href="javascript', body)
 
+    def test_archived_citations(self):
+        _, body = ar.markdown(
+            "[](#2020)\n\n### Footer / References", "posts/2025.md", "Timeline", {}
+        )
+        self.assertIn('href="#footer--references"', body)
+        self.assertIn(">Timeline references for 2020</a>", body)
+
     def test_boundary(self):
         for path in ["draft.md", "docs/README.md", "share/note.html"]:
             self.assertFalse(ar.listed(dict(href=path)))
