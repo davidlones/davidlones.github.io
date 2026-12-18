@@ -157,7 +157,16 @@ def check(browser, width, height, native):
     expect(loc('result')).to_contain_text('Stopped waiting')
     loc('preview').click()
     expect(loc('download')).to_be_visible(timeout=7000)
-    page.wait_for_function("Array.from(document.querySelectorAll('audio')).some(a => a.src.startsWith('blob:') && a.currentTime > 0)")
+    if width <= 640:
+        expect(page.locator('#assistant-native-player')).to_be_visible()
+        expect(page.locator('#assistant-open-mp3')).to_have_attribute('href',
+            'https://sol.system42.one/v1/audio/jobs/'+job_id+'/audio')
+        page.wait_for_function("""() => {
+          const a = document.querySelector('#assistant-speech-audio');
+          return a.controls && !a.muted && a.currentTime > 0 && a.src.endsWith('/audio');
+        }""")
+    else:
+        page.wait_for_function("Array.from(document.querySelectorAll('audio')).some(a => a.src.startsWith('blob:') && a.currentTime > 0)")
     assert len(jobs)==2 and all(j['voice']=='formant-us' for j in jobs)
     assert calls.count(('GET','/v1/audio/jobs/'+job_id))==1
     mode('session')

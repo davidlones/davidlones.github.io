@@ -497,7 +497,7 @@ window.mountSolResident = function mountSolResident(shell) {
   const abortSpeech = () => env.generation?.abort();
   let lastRecording;
   async function record(input, id) {
-    if (lastRecording?.input === input && lastRecording.id === id && save.href.startsWith('blob:')) return save.href;
+    if (lastRecording?.input === input && lastRecording.id === id && Date.now() < lastRecording.until && save.href) return save.href;
     if (!env.voices.has(id)) throw Error('Voice unavailable');
     abortSpeech();
     const c = new AbortController();
@@ -519,14 +519,21 @@ window.mountSolResident = function mountSolResident(shell) {
         job = await json(status,{signal});
       }
       if (job.status !== 'completed') throw Error('Speech failed · ' + (job.failure || 'unknown state'));
-      const response = await fetch(status + '/audio',{credentials:'omit',redirect:'error',cache:'no-store',signal});
-      if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) throw Error('Audio unavailable · HTTP ' + response.status);
-      const blob = await response.blob();
-      signal.throwIfAborted();
-      if (!blob.size) throw Error('Empty recording');
+      // Native media clients seek with Range. Keep the same-origin, short-lived
+      // job URL intact instead of forcing WebKit to decode a downloaded blob.
+      let url = status + '/audio';
+      if (!shell.nativeSpeech) {
+        const response = await fetch(url,{credentials:'omit',redirect:'error',cache:'no-store',signal});
+        if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) throw Error('Audio unavailable · HTTP ' + response.status);
+        const blob = await response.blob();
+        signal.throwIfAborted();
+        if (!blob.size) throw Error('Empty recording');
+        url = URL.createObjectURL(blob);
+      }
       clearAudio();
-      save.href = URL.createObjectURL(blob);
-      lastRecording = {input,id};
+      save.href = url;
+      const until = shell.nativeSpeech ? (Date.parse(job.expires_at) || Date.now()+600000) - 10000 : Infinity;
+      lastRecording = {input,id,until};
       save.hidden = false;
       progress('Speech ready');
       return save.href;
