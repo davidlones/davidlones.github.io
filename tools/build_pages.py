@@ -165,6 +165,12 @@ def main():
         if not name.endswith(('.html', '.htm')) or name == 'index.html': continue
         target = OUT / name
         text = target.read_text()
+        if name == 'programs/hold-narration-timeline.html':
+            text = text.replace("trackAudio.src = track.audio_src || '';",
+                                "trackAudio.src = new URL(track.audio_src, 'https://sol.system42.one').href;")
+            text = text.replace('</body>', '<p>Audio requires the live SOL server. Cue editing works here.</p></body>')
+            target.write_text(text)
+            adapted.append(name)
         # No client-side proxying of same-origin service applications from Pages.
         if name in LIVE_ONLY:
             services.append({'path': name, 'title': title(text, name)})

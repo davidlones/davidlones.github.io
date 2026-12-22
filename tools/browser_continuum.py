@@ -26,6 +26,7 @@ out = root / "output"
 out.mkdir(exist_ok=True)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(
+        channel=os.environ.get("CONTINUUM_BROWSER"),
         args=[
             "--disable-background-networking",
             "--host-resolver-rules=MAP sol.system42.one ~NOTFOUND",
@@ -127,6 +128,9 @@ with sync_playwright() as pw:
         visit("/screenplay-logs/")
         page.locator('a[href="/documents/generation-001-lineage.html"]').click()
         assert "CAST AND AUTHORITY" in page.locator("article").inner_text()
+        visit("/programs/hold-narration-timeline.html")
+        page.locator("#track-select").select_option("1")
+        assert page.locator("#track-audio").evaluate("el=>el.src").startswith("https://sol.system42.one/audio/")
         visit("/programs/stardate.html")
         page.locator("#unix-input").fill("0")
         page.locator("#from-unix").click()
