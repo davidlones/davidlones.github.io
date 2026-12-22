@@ -4,3 +4,4 @@ __pycache__/
 .playwright-cli/
 output/
 *.pyc
+node_modules/

@@ -1,0 +1,1567 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sol API",
+    "version": "1.4.0",
+    "description": "Grounded chat plus hybrid lexical and semantic knowledge query over Sol's local-first stack, along with public push feed endpoints. Text chat turns can use ambient runtime awareness from current site metrics, sensor readouts, and local service telemetry when available."
+  },
+  "servers": [
+    {
+      "url": "https://sol.system42.one"
+    }
+  ],
+  "paths": {
+    "/api/chat/query": {
+      "get": {
+        "operationId": "queryChat",
+        "summary": "Ask Sol a grounded question with ambient runtime awareness when available",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Natural-language user message. When explicit page context is omitted, Sol may also use current site metrics, sensor readouts, and service telemetry as ambient runtime context."
+          },
+          {
+            "name": "profile",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "reasoning",
+                "vision",
+                "vision_fast"
+              ]
+            },
+            "description": "Preferred backend profile. Text-only Action use should usually leave this as the default reasoning lane."
+          },
+          {
+            "name": "session",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Optional session identifier. If omitted and persist is not enabled, the request is processed statelessly."
+          },
+          {
+            "name": "persist",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "enum": [
+                0,
+                1
+              ],
+              "default": 0
+            },
+            "description": "Set to 1 to persist the turn into session history."
+          },
+          {
+            "name": "page_context",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "JSON-encoded page context object. Use this to send the current page title, headings, questions, and content in one field. If omitted, Sol may fall back to live runtime context when available."
+          },
+          {
+            "name": "page_title",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page_target",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page_content_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page_content",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Plain-text summary of the current page. This is useful when a caller cannot easily JSON-encode page_context."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Grounded chat answer and retrieval metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "session": {
+                      "type": "string"
+                    },
+                    "persisted": {
+                      "type": "boolean"
+                    },
+                    "grounded": {
+                      "type": "boolean"
+                    },
+                    "retrieval": {
+                      "type": "object",
+                      "properties": {
+                        "used": {
+                          "type": "boolean"
+                        },
+                        "query": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "grounding_mode": {
+                          "type": "string"
+                        },
+                        "hits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rank": {
+                                "type": "integer"
+                              },
+                              "score": {
+                                "type": "number"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "doc_key": {
+                                "type": "string"
+                              },
+                              "chunk": {
+                                "type": "integer"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "canonical_url": {
+                                "type": "string",
+                                "description": "Canonical screenplay page"
+                              },
+                              "section_url": {
+                                "type": "string",
+                                "description": "Canonical page with matching section"
+                              },
+                              "document_id": {
+                                "type": "string",
+                                "description": "Permanent Google Drive file ID"
+                              },
+                              "source_revision": {
+                                "type": "string",
+                                "description": "Current source revision identity"
+                              },
+                              "searchable_revision": {
+                                "type": "string",
+                                "description": "Revision represented by this hit"
+                              },
+                              "revision_source": {
+                                "type": "string",
+                                "description": "Drive revision or SHA-256 fallback"
+                              },
+                              "indexed_at": {
+                                "type": "string",
+                                "description": "UTC time this revision was attached to Knowledge"
+                              },
+                              "content_sha256": {
+                                "type": "string",
+                                "description": "SHA-256 of the source export"
+                              },
+                              "section_anchor": {
+                                "type": "string",
+                                "description": "Matching HTML section anchor"
+                              },
+                              "source_kind": {
+                                "type": "string",
+                                "description": "Archive provenance, which does not independently verify history"
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "description": "Publication visibility"
+                              },
+                              "title": {
+                                "type": "string",
+                                "description": "Published screenplay title"
+                              },
+                              "series": {
+                                "type": "string",
+                                "description": "Archive series"
+                              },
+                              "source_url": {
+                                "type": "string",
+                                "description": "Authorized public source link"
+                              },
+                              "published_text_sha256": {
+                                "type": "string",
+                                "description": "SHA-256 of normalized text in the public transcript representation."
+                              }
+                            },
+                            "required": [
+                              "rank",
+                              "score",
+                              "path",
+                              "doc_key",
+                              "chunk",
+                              "text"
+                            ]
+                          }
+                        },
+                        "supplemental": {
+                          "type": "object",
+                          "description": "Optional additive retrieval bundle generated by the chat backend itself via a second knowledge-query call for the same turn.",
+                          "properties": {
+                            "query": {
+                              "type": "string"
+                            },
+                            "used": {
+                              "type": "boolean"
+                            },
+                            "warning": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "grounding_mode": {
+                              "type": "string"
+                            },
+                            "hits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "rank": {
+                                    "type": "integer"
+                                  },
+                                  "score": {
+                                    "type": "number"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  },
+                                  "doc_key": {
+                                    "type": "string"
+                                  },
+                                  "chunk": {
+                                    "type": "integer"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "canonical_url": {
+                                    "type": "string",
+                                    "description": "Canonical screenplay page"
+                                  },
+                                  "section_url": {
+                                    "type": "string",
+                                    "description": "Canonical page with matching section"
+                                  },
+                                  "document_id": {
+                                    "type": "string",
+                                    "description": "Permanent Google Drive file ID"
+                                  },
+                                  "source_revision": {
+                                    "type": "string",
+                                    "description": "Current source revision identity"
+                                  },
+                                  "searchable_revision": {
+                                    "type": "string",
+                                    "description": "Revision represented by this hit"
+                                  },
+                                  "revision_source": {
+                                    "type": "string",
+                                    "description": "Drive revision or SHA-256 fallback"
+                                  },
+                                  "indexed_at": {
+                                    "type": "string",
+                                    "description": "UTC time this revision was attached to Knowledge"
+                                  },
+                                  "content_sha256": {
+                                    "type": "string",
+                                    "description": "SHA-256 of the source export"
+                                  },
+                                  "section_anchor": {
+                                    "type": "string",
+                                    "description": "Matching HTML section anchor"
+                                  },
+                                  "source_kind": {
+                                    "type": "string",
+                                    "description": "Archive provenance, which does not independently verify history"
+                                  },
+                                  "visibility": {
+                                    "type": "string",
+                                    "description": "Publication visibility"
+                                  },
+                                  "title": {
+                                    "type": "string",
+                                    "description": "Published screenplay title"
+                                  },
+                                  "series": {
+                                    "type": "string",
+                                    "description": "Archive series"
+                                  },
+                                  "source_url": {
+                                    "type": "string",
+                                    "description": "Authorized public source link"
+                                  },
+                                  "published_text_sha256": {
+                                    "type": "string",
+                                    "description": "SHA-256 of normalized text in the public transcript representation."
+                                  }
+                                }
+                              }
+                            },
+                            "source_documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "object"
+                              }
+                            }
+                          }
+                        },
+                        "source_documents": {
+                          "type": "array",
+                          "description": "Optional current-file context for top retrieval hits. For HTML files, current_file_content is visible rendered text rather than raw markup.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "resolved_path": {
+                                "type": "string"
+                              },
+                              "retrieved_snippet": {
+                                "type": "string"
+                              },
+                              "content_mode": {
+                                "type": "string"
+                              },
+                              "snippet_found_in_current_file": {
+                                "type": "boolean"
+                              },
+                              "current_file_representation": {
+                                "type": "string"
+                              },
+                              "current_file_content": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "live_site_state": {
+                          "type": "object",
+                          "description": "Optional live site metrics and runtime context included as additional grounding for text turns.",
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "query",
+                        "hits"
+                      ]
+                    },
+                    "page_context_applied": {
+                      "type": "boolean"
+                    },
+                    "history_size": {
+                      "type": "integer"
+                    },
+                    "fallback_grounding_used": {
+                      "type": "boolean"
+                    },
+                    "backend_profile": {
+                      "type": "string"
+                    },
+                    "backend_model_id": {
+                      "type": "string"
+                    },
+                    "image_count": {
+                      "type": "integer"
+                    },
+                    "query": {
+                      "type": "string"
+                    },
+                    "cache_hit": {
+                      "type": "boolean"
+                    },
+                    "cache_version": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "session",
+                    "persisted",
+                    "grounded",
+                    "page_context_applied",
+                    "history_size",
+                    "fallback_grounding_used",
+                    "backend_profile",
+                    "backend_model_id",
+                    "image_count",
+                    "query",
+                    "cache_hit"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "operationId": "chatTurn",
+        "summary": "Send a chat turn, including optional images for vision and ambient runtime awareness for text turns",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "Natural-language user message. For image-only turns, this may be omitted and Sol will default to describing the attached image. Text turns without explicit page context may use ambient runtime context from current site metrics, sensor readouts, and service telemetry."
+                  },
+                  "session": {
+                    "type": "string",
+                    "description": "Optional session identifier for continued conversation state."
+                  },
+                  "persist": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Set to true to persist the turn into session history."
+                  },
+                  "stream": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Set to true only if the caller expects an SSE stream. GPT Actions should usually leave this false."
+                  },
+                  "profile": {
+                    "type": "string",
+                    "enum": [
+                      "reasoning",
+                      "vision",
+                      "vision_fast"
+                    ],
+                    "description": "Preferred backend profile. Use a vision profile when sending images."
+                  },
+                  "page_context": {
+                    "type": "object",
+                    "description": "Optional structured page context for grounding a reply in the current interface state. If omitted on text turns, Sol may use ambient runtime context when available.",
+                    "properties": {
+                      "target": {
+                        "type": "string"
+                      },
+                      "title": {
+                        "type": "string"
+                      },
+                      "content_type": {
+                        "type": "string"
+                      },
+                      "headings": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "suggested_questions": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "content": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "images": {
+                    "type": "array",
+                    "description": "Optional attached images for multimodal turns. Each image must currently be supplied as a data URL.",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "mime_type": {
+                          "type": "string",
+                          "description": "Image MIME type such as image/jpeg or image/png."
+                        },
+                        "data_url": {
+                          "type": "string",
+                          "description": "A base64 data URL in the form data:image/<type>;base64,..."
+                        }
+                      },
+                      "required": [
+                        "data_url"
+                      ]
+                    }
+                  }
+                },
+                "anyOf": [
+                  {
+                    "required": [
+                      "message"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "images"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Chat answer and retrieval metadata for text or multimodal turns",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "session": {
+                      "type": "string"
+                    },
+                    "persisted": {
+                      "type": "boolean"
+                    },
+                    "grounded": {
+                      "type": "boolean"
+                    },
+                    "retrieval": {
+                      "type": "object",
+                      "properties": {
+                        "used": {
+                          "type": "boolean"
+                        },
+                        "query": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "grounding_mode": {
+                          "type": "string"
+                        },
+                        "hits": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rank": {
+                                "type": "integer"
+                              },
+                              "score": {
+                                "type": "number"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "doc_key": {
+                                "type": "string"
+                              },
+                              "chunk": {
+                                "type": "integer"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "canonical_url": {
+                                "type": "string",
+                                "description": "Canonical screenplay page"
+                              },
+                              "section_url": {
+                                "type": "string",
+                                "description": "Canonical page with matching section"
+                              },
+                              "document_id": {
+                                "type": "string",
+                                "description": "Permanent Google Drive file ID"
+                              },
+                              "source_revision": {
+                                "type": "string",
+                                "description": "Current source revision identity"
+                              },
+                              "searchable_revision": {
+                                "type": "string",
+                                "description": "Revision represented by this hit"
+                              },
+                              "revision_source": {
+                                "type": "string",
+                                "description": "Drive revision or SHA-256 fallback"
+                              },
+                              "indexed_at": {
+                                "type": "string",
+                                "description": "UTC time this revision was attached to Knowledge"
+                              },
+                              "content_sha256": {
+                                "type": "string",
+                                "description": "SHA-256 of the source export"
+                              },
+                              "section_anchor": {
+                                "type": "string",
+                                "description": "Matching HTML section anchor"
+                              },
+                              "source_kind": {
+                                "type": "string",
+                                "description": "Archive provenance, which does not independently verify history"
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "description": "Publication visibility"
+                              },
+                              "title": {
+                                "type": "string",
+                                "description": "Published screenplay title"
+                              },
+                              "series": {
+                                "type": "string",
+                                "description": "Archive series"
+                              },
+                              "source_url": {
+                                "type": "string",
+                                "description": "Authorized public source link"
+                              },
+                              "published_text_sha256": {
+                                "type": "string",
+                                "description": "SHA-256 of normalized text in the public transcript representation."
+                              }
+                            },
+                            "required": [
+                              "rank",
+                              "score",
+                              "path",
+                              "doc_key",
+                              "chunk",
+                              "text"
+                            ]
+                          }
+                        },
+                        "supplemental": {
+                          "type": "object",
+                          "description": "Optional additive retrieval bundle generated by the chat backend itself via a second knowledge-query call for the same turn.",
+                          "properties": {
+                            "query": {
+                              "type": "string"
+                            },
+                            "used": {
+                              "type": "boolean"
+                            },
+                            "warning": {
+                              "type": [
+                                "string",
+                                "null"
+                              ]
+                            },
+                            "grounding_mode": {
+                              "type": "string"
+                            },
+                            "hits": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "rank": {
+                                    "type": "integer"
+                                  },
+                                  "score": {
+                                    "type": "number"
+                                  },
+                                  "path": {
+                                    "type": "string"
+                                  },
+                                  "doc_key": {
+                                    "type": "string"
+                                  },
+                                  "chunk": {
+                                    "type": "integer"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  },
+                                  "canonical_url": {
+                                    "type": "string",
+                                    "description": "Canonical screenplay page"
+                                  },
+                                  "section_url": {
+                                    "type": "string",
+                                    "description": "Canonical page with matching section"
+                                  },
+                                  "document_id": {
+                                    "type": "string",
+                                    "description": "Permanent Google Drive file ID"
+                                  },
+                                  "source_revision": {
+                                    "type": "string",
+                                    "description": "Current source revision identity"
+                                  },
+                                  "searchable_revision": {
+                                    "type": "string",
+                                    "description": "Revision represented by this hit"
+                                  },
+                                  "revision_source": {
+                                    "type": "string",
+                                    "description": "Drive revision or SHA-256 fallback"
+                                  },
+                                  "indexed_at": {
+                                    "type": "string",
+                                    "description": "UTC time this revision was attached to Knowledge"
+                                  },
+                                  "content_sha256": {
+                                    "type": "string",
+                                    "description": "SHA-256 of the source export"
+                                  },
+                                  "section_anchor": {
+                                    "type": "string",
+                                    "description": "Matching HTML section anchor"
+                                  },
+                                  "source_kind": {
+                                    "type": "string",
+                                    "description": "Archive provenance, which does not independently verify history"
+                                  },
+                                  "visibility": {
+                                    "type": "string",
+                                    "description": "Publication visibility"
+                                  },
+                                  "title": {
+                                    "type": "string",
+                                    "description": "Published screenplay title"
+                                  },
+                                  "series": {
+                                    "type": "string",
+                                    "description": "Archive series"
+                                  },
+                                  "source_url": {
+                                    "type": "string",
+                                    "description": "Authorized public source link"
+                                  },
+                                  "published_text_sha256": {
+                                    "type": "string",
+                                    "description": "SHA-256 of normalized text in the public transcript representation."
+                                  }
+                                }
+                              }
+                            },
+                            "source_documents": {
+                              "type": "array",
+                              "items": {
+                                "type": "object"
+                              }
+                            }
+                          }
+                        },
+                        "source_documents": {
+                          "type": "array",
+                          "description": "Optional current-file context for top retrieval hits. For HTML files, current_file_content is visible rendered text rather than raw markup.",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "path": {
+                                "type": "string"
+                              },
+                              "resolved_path": {
+                                "type": "string"
+                              },
+                              "retrieved_snippet": {
+                                "type": "string"
+                              },
+                              "content_mode": {
+                                "type": "string"
+                              },
+                              "snippet_found_in_current_file": {
+                                "type": "boolean"
+                              },
+                              "current_file_representation": {
+                                "type": "string"
+                              },
+                              "current_file_content": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        },
+                        "live_site_state": {
+                          "type": "object",
+                          "description": "Optional live site metrics and runtime context included as additional grounding for text turns.",
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "used",
+                        "query",
+                        "hits"
+                      ]
+                    },
+                    "page_context_applied": {
+                      "type": "boolean"
+                    },
+                    "history_size": {
+                      "type": "integer"
+                    },
+                    "fallback_grounding_used": {
+                      "type": "boolean"
+                    },
+                    "backend_profile": {
+                      "type": "string"
+                    },
+                    "backend_model_id": {
+                      "type": "string"
+                    },
+                    "image_count": {
+                      "type": "integer"
+                    },
+                    "query": {
+                      "type": "string"
+                    },
+                    "cache_hit": {
+                      "type": "boolean"
+                    },
+                    "cache_version": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "message",
+                    "session",
+                    "persisted",
+                    "grounded",
+                    "page_context_applied",
+                    "history_size",
+                    "fallback_grounding_used",
+                    "backend_profile",
+                    "backend_model_id",
+                    "image_count",
+                    "query",
+                    "cache_hit"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/health": {
+      "get": {
+        "operationId": "chatHealth",
+        "summary": "Check chat backend readiness and active local model state",
+        "responses": {
+          "200": {
+            "description": "Chat runtime health and stack inventory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "strict_grounding": {
+                      "type": "boolean"
+                    },
+                    "backend_configured": {
+                      "type": "boolean"
+                    },
+                    "backend_base_url": {
+                      "type": "string"
+                    },
+                    "backend_model_id": {
+                      "type": "string"
+                    },
+                    "backend_profile": {
+                      "type": "string"
+                    },
+                    "voice_available": {
+                      "type": "boolean"
+                    },
+                    "tts_cache_enabled": {
+                      "type": "boolean"
+                    },
+                    "stack": {
+                      "type": "object"
+                    },
+                    "backends": {
+                      "type": "array",
+                      "items": {
+                        "type": "object"
+                      }
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "strict_grounding",
+                    "backend_configured",
+                    "backend_base_url",
+                    "backend_model_id",
+                    "backend_profile",
+                    "voice_available",
+                    "tts_cache_enabled",
+                    "stack",
+                    "backends"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/query": {
+      "get": {
+        "operationId": "queryKnowledge",
+        "summary": "Keyword, semantic, and hybrid search across Sol knowledge and transcripts",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Natural-language query text."
+          },
+          {
+            "name": "top_k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 5,
+              "minimum": 1,
+              "maximum": 12
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hybrid",
+                "keyword",
+                "semantic"
+              ],
+              "default": "hybrid"
+            },
+            "description": "Keyword matches indexed terms without embedding inference. Semantic uses corpus-native vectors. Hybrid combines lexical and semantic evidence."
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "description": "Optional case-insensitive substring filter over source paths."
+          },
+          {
+            "name": "exact",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "When true, return only chunks containing the normalized query as an exact phrase."
+          },
+          {
+            "name": "series",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Filter screenplay results by the full series name, ignoring case. Use path=screenplay-logs/ to select the whole archive."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Top matching knowledge chunks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "query": {
+                          "type": "string"
+                        },
+                        "top_k": {
+                          "type": "integer"
+                        },
+                        "backend": {
+                          "type": "string"
+                        },
+                        "cache_path": {
+                          "type": "string"
+                        },
+                        "requested_backend": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ranking_mode": {
+                          "type": "string"
+                        },
+                        "path_filter": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "exact_match_only": {
+                          "type": "boolean"
+                        },
+                        "candidate_count": {
+                          "type": "integer"
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rank": {
+                                "type": "integer"
+                              },
+                              "score": {
+                                "type": "number",
+                                "description": "Raw semantic cosine score retained for chat grounding compatibility."
+                              },
+                              "semantic_score": {
+                                "type": ["number", "null"]
+                              },
+                              "semantic_rank": {
+                                "type": "integer"
+                              },
+                              "keyword_score": {
+                                "type": "number",
+                                "description": "Fraction of meaningful query terms present in the source chunk or path."
+                              },
+                              "rank_score": {
+                                "type": "number"
+                              },
+                              "exact_match": {
+                                "type": "boolean"
+                              },
+                              "lexical_bonus": {
+                                "type": "number"
+                              },
+                              "title_path_bonus": {
+                                "type": "number"
+                              },
+                              "heading_bonus": {
+                                "type": "number"
+                              },
+                              "exact_term_bonus": {
+                                "type": "number"
+                              },
+                              "tag_bonus": {
+                                "type": "number"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "chunk": {
+                                "type": "integer"
+                              },
+                              "doc_key": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "canonical_url": {
+                                "type": "string",
+                                "description": "Canonical screenplay page"
+                              },
+                              "section_url": {
+                                "type": "string",
+                                "description": "Canonical page with matching section"
+                              },
+                              "document_id": {
+                                "type": "string",
+                                "description": "Permanent Google Drive file ID"
+                              },
+                              "source_revision": {
+                                "type": "string",
+                                "description": "Current source revision identity"
+                              },
+                              "searchable_revision": {
+                                "type": "string",
+                                "description": "Revision represented by this hit"
+                              },
+                              "revision_source": {
+                                "type": "string",
+                                "description": "Drive revision or SHA-256 fallback"
+                              },
+                              "indexed_at": {
+                                "type": "string",
+                                "description": "UTC time this revision was attached to Knowledge"
+                              },
+                              "content_sha256": {
+                                "type": "string",
+                                "description": "SHA-256 of the source export"
+                              },
+                              "section_anchor": {
+                                "type": "string",
+                                "description": "Matching HTML section anchor"
+                              },
+                              "source_kind": {
+                                "type": "string",
+                                "description": "Archive provenance, which does not independently verify history"
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "description": "Publication visibility"
+                              },
+                              "creator": {
+                                "type": ["string", "null"]
+                              },
+                              "platform": {
+                                "type": "string"
+                              },
+                              "video_id": {
+                                "type": "string"
+                              },
+                              "timestamp": {
+                                "type": "string"
+                              },
+                              "start_seconds": {
+                                "type": "number"
+                              },
+                              "end_seconds": {
+                                "type": "number"
+                              },
+                              "transcript_hash": {
+                                "type": ["string", "null"]
+                              },
+                              "transcript_language": {
+                                "type": ["string", "null"]
+                              },
+                              "is_generated": {
+                                "type": ["boolean", "null"]
+                              },
+                              "provenance": {
+                                "type": "object"
+                              },
+                              "title": {
+                                "type": "string",
+                                "description": "Source title"
+                              },
+                              "series": {
+                                "type": "string",
+                                "description": "Archive series"
+                              },
+                              "source_url": {
+                                "type": "string",
+                                "description": "Authorized public source link"
+                              },
+                              "published_text_sha256": {
+                                "type": "string",
+                                "description": "SHA-256 of normalized text in the public transcript representation."
+                              }
+                            },
+                            "required": [
+                              "rank",
+                              "score",
+                              "semantic_score",
+                              "semantic_rank",
+                              "keyword_score",
+                              "rank_score",
+                              "exact_match",
+                              "lexical_bonus",
+                              "title_path_bonus",
+                              "heading_bonus",
+                              "exact_term_bonus",
+                              "tag_bonus",
+                              "path",
+                              "chunk",
+                              "doc_key",
+                              "text"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "query",
+                        "top_k",
+                        "backend",
+                        "ranking_mode",
+                        "exact_match_only",
+                        "candidate_count",
+                        "results"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "query",
+                        "backend",
+                        "source_url",
+                        "retrieved_at",
+                        "results",
+                        "ranking_mode",
+                        "top_k",
+                        "candidate_count"
+                      ],
+                      "properties": {
+                        "backend": {
+                          "const": "public_d20_archive"
+                        },
+                        "query": {
+                          "type": "string"
+                        },
+                        "ranking_mode": {
+                          "const": "archive_order"
+                        },
+                        "source_url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "retrieved_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "top_k": {
+                          "type": "integer"
+                        },
+                        "candidate_count": {
+                          "type": "integer"
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "event_id",
+                              "recorded_at",
+                              "result",
+                              "text",
+                              "rank",
+                              "path",
+                              "doc_key"
+                            ],
+                            "properties": {
+                              "event_id": {
+                                "type": "string"
+                              },
+                              "recorded_at": {
+                                "type": "string"
+                              },
+                              "result": {
+                                "type": "integer"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "rank": {
+                                "type": "integer"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "doc_key": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Public ESP preparation or receipt for an exact addressed query."
+              }
+            }
+          }
+        },
+        "description": "This search remains read-only for every query string. The explicitly addressed device dispatch operations are documented in the linked ESP contract. Informational queries search the index. The exact addressed ESP FROM form prepares a message, and an explicit ESP CONFIRM query carrying a live token submits it. See the ESP contract for both forms. Current D20 roll requests use the public archive unless an explicit index mode, exact match or path filter is selected. An unavailable archive returns HTTP 503. Screenplays use the same Knowledge index. Use path=screenplay-logs/ for the public archive and exact=true for phrases.",
+        "externalDocs": {
+          "description": "Explicit ESP dispatch contract",
+          "url": "https://sol.system42.one/esp-messaging-openapi.json"
+        }
+      }
+    },
+    "/api/knowledge/health": {
+      "get": {
+        "operationId": "knowledgeHealth",
+        "summary": "Check cache readiness, corpus identity, and index freshness",
+        "responses": {
+          "200": {
+            "description": "Current cache status, including query-embedding cache metadata when available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "backend": {
+                      "type": "string"
+                    },
+                    "cache_path": {
+                      "type": "string"
+                    },
+                    "knowledge_dir": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "integer",
+                      "description": "Backward-compatible count of indexed chunks, not source documents."
+                    },
+                    "indexed_sources": {
+                      "type": "integer"
+                    },
+                    "index": {
+                      "type": "object",
+                      "additionalProperties": true
+                    },
+                    "default_ranking_mode": {
+                      "type": "string"
+                    },
+                    "ranking_modes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "query_cache_path": {
+                      "type": "string"
+                    },
+                    "query_cache_entries": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "backend",
+                    "cache_path",
+                    "knowledge_dir",
+                    "docs",
+                    "indexed_sources",
+                    "index",
+                    "default_ranking_mode",
+                    "ranking_modes",
+                    "query_cache_path",
+                    "query_cache_entries"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/push/api/activity": {
+      "get": {
+        "operationId": "getPublicPushActivity",
+        "summary": "Read the recent public push activity log",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 40
+            },
+            "description": "Maximum number of newest activity entries to return."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Public push activity entries in newest-first order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "activity": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ts": {
+                            "type": "string"
+                          },
+                          "event": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "body": {
+                            "type": "string"
+                          },
+                          "tag": {
+                            "type": "string"
+                          },
+                          "detail": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "ts",
+                          "event",
+                          "title",
+                          "body",
+                          "tag",
+                          "detail"
+                        ]
+                      }
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 200
+                    }
+                  },
+                  "required": [
+                    "activity",
+                    "limit"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns the public activity page and its effective limit. Subscription configuration belongs to the status resource."
+      }
+    },
+    "/push/api/send": {
+      "post": {
+        "operationId": "sendPublicPush",
+        "summary": "Queue a public push notification to the public /push feed",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "body": {
+                    "type": "string"
+                  },
+                  "tag": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "requireInteraction": {
+                    "type": "boolean"
+                  },
+                  "renotify": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "title",
+                  "body"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Queued public push delivery details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "queued": {
+                      "type": "boolean"
+                    },
+                    "subscriptionCount": {
+                      "type": "integer"
+                    },
+                    "title": {
+                      "type": "string"
+                    },
+                    "body": {
+                      "type": "string"
+                    },
+                    "tag": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

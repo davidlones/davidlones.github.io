@@ -205,5 +205,119 @@
     "visual-essays/index.html",
     "windows98-clippy-showcase.html",
     "\ud83e\udec0.html"
-  ]
+  ],
+  "pages_only": {
+    "assets/david-gpt2-generation-001/00-36-mac-mini-worker.webp": {
+      "source": "0f5664b33f62212bafdfad6de356f75018cbcd80c85d74456a8a9df78b30a9c2",
+      "sha256": "1662142b7089a425ca9644e150c8b4feeefb62ba718a8b7c1c4fb87f3039a9bc"
+    },
+    "assets/david-gpt2-generation-001/15-03-05.webp": {
+      "source": "2e95949377eaccc9bdff08661a27a5fc0d7d84c4a7bf703f4ca482304711e42a",
+      "sha256": "e2e650a26768d36a78800979cc1b50446ae0d5a45ecbfcc6b3b21eae462fced6"
+    },
+    "assets/david-gpt2-generation-001/16-29-41.webp": {
+      "source": "575924dc98f9eb68c65db9c405a767c39ce0d417aa1e892b7fc687ffdc6684d3",
+      "sha256": "baab1e5b2429181647ea13788857f995f0a4d986d3e181228f370c59df437a4d"
+    },
+    "assets/david-gpt2-generation-001/17-47-13.webp": {
+      "source": "b1ce8b005679879f3dcdd701d078da2b9d6bee0e7cac49cb13aaf6c4adc08060",
+      "sha256": "f5b871d001c4d902a3431f0d2fcd7e67e7633e8956c38f4682419b4977dd726a"
+    },
+    "assets/david-gpt2-generation-001/17-49-52.webp": {
+      "source": "eba77842530a5363b11f0fbaf49bce2fa898d4f4709cdecd089ef3759b51f77d",
+      "sha256": "36c05a4cf1196ddd0376d3123a0780ed8f36cd81d3dc6f014384af7c7196902c"
+    },
+    "assets/david-gpt2-generation-001/17-50-26.webp": {
+      "source": "ba0304e9d0e42c4be53fde676855f678694f2073d09cbe83fc1c01e7422cdeaa",
+      "sha256": "cce939109d94c44b14e11dd301165fd8f2a80b9abfa84074bfcf8d2aab859882"
+    },
+    "assets/david-gpt2-generation-001/18-07-38.webp": {
+      "source": "27509f831efdaff0d93dfd13ad48334f9848cc5e30cf7abef609019525eac40d",
+      "sha256": "6b1ca368466f57f94860e3763763ce400453d599b201e946ca2528feb3743547"
+    },
+    "assets/david-gpt2-generation-001/18-39-10.webp": {
+      "source": "98372c7313515d8b0480f38031f0b65977aa23a4277d7ffac294afabd3c0e56b",
+      "sha256": "76a6a84de5e0aea498ef90adeafcccde038b84cc4cb15ec27dc1ffb148d82482"
+    },
+    "assets/david-gpt2-generation-001/18-39-22.webp": {
+      "source": "3cfb2c4e7817eba468f3f2a8898946e2f06bc5c6f7738e3f540e78d3815357e7",
+      "sha256": "9fcdd962995af41861fd8b4d2c7017961ecd6d6d555a1db8497ba525dd0e5c0c"
+    },
+    "assets/david-gpt2-generation-001/18-48-39-remaining-work.webp": {
+      "source": "e34b1fe797c25a20564b239c92337b5de04efbe517f72f9f3c1583bb20c5815a",
+      "sha256": "5c1d21b46054ebda25620c63e7bb7080c6bee52f96e63c1d9110943acee3a393"
+    },
+    "assets/david-gpt2-generation-001/19-21-29.webp": {
+      "source": "c94258f1dbe7af5f750f201dca8678c3cb29ee747aa731bab144ea70dec73360",
+      "sha256": "d9703c4b564684c69fc6c7cc691ab085d27a3df958a42242edb9c526243c016a"
+    },
+    "assets/david-gpt2-generation-001/20-09-33.webp": {
+      "source": "705fb6730cd29fa0ae1b8e69efbc75fc8d4edfdfa8925e0906e58f7b39714429",
+      "sha256": "3347879836081e66532be17bbef7687c3d6ee3cb4b92dba4d01dcfc8210b0cb6"
+    },
+    "assets/david-gpt2-generation-001/20-10-38.webp": {
+      "source": "d3fe2288686dbc1ac0abc056d9cae8b5fd4511ddf8e20e8846963972513ab718",
+      "sha256": "c0d3c53acd26490cbce684ff17887115770942ec151be593a2a67836fb0f365c"
+    },
+    "assets/david-gpt2-generation-001/20-20-41.webp": {
+      "source": "fb809dc721b2f92f7fc18204691643a5e486fc9e7d4669faac2ae798e4298f7c",
+      "sha256": "09141e53799d3113a45341e2be8e23b9a90b618fb4a8f9d0d4d29529e7b13dfc"
+    },
+    "assets/david-gpt2-generation-001/20-23-03.webp": {
+      "source": "d9a58f32ca3889f2bbea92f976d72e54c1ddeb164ff21afd8231ddadc2a7b079",
+      "sha256": "d9c3d466fd5d08b3b3016761bc9d0fde494055ea71932207f842ec5c2f568f49"
+    },
+    "assets/david-gpt2-generation-001/20-34-41.webp": {
+      "source": "9a764f77948062dd6d2e5ce3af2c5f6c6376901775c4d76abe4c1dc6a24c3bb7",
+      "sha256": "259f31b32f1a96b5ceb9dcc74ce39caed751e814adc8c99243f9109d188b92f1"
+    },
+    "assets/david-gpt2-generation-001/21-05-42.webp": {
+      "source": "9a3d2278808549933e97ff039dd35482115a95fda3c3877d94e374f538877998",
+      "sha256": "f270ecb06b9fc19da6b2d44383aa6df3627abb2b86ab76da6984c5e7bb9c90ad"
+    },
+    "assets/david-gpt2-generation-001/22-25-49.webp": {
+      "source": "5f523746d0e4b83f4df6d23be4f93f4cbd2dd5da704b18e0211f3693122a79ce",
+      "sha256": "3556e63221dcee7bf31d445fdc2b9e280b93bab01f4ce4281366621e93eebe29"
+    },
+    "assets/david-gpt2-generation-001/22-35-58-transition.webp": {
+      "source": "2e46b06b20f0a0089301802b7f97416cbbacb92da434fa8acc96b13d6bca7153",
+      "sha256": "c91e117f02fd14341581ce380057492bf5b0537478aaf6d8a254c4696da6a4e7"
+    },
+    "assets/david-gpt2-generation-001/22-43-27-final.webp": {
+      "source": "1f8ccbf5b263bbc6240069ccb29c0660a023ce42a70c69d1d00f8d2434c3ca79",
+      "sha256": "6358497af8b5ff64700fa39e0fe6a59e49f2f566eba03dda61d6699ef234d5dd"
+    },
+    "assets/david-gpt2-generation-001/23-22-07-remaining-work.webp": {
+      "source": "bdd176449dab2809c0083b51440678aed602b75d9b9f6493c5c871ad206dc565",
+      "sha256": "2752b5def251238a8da1499a33eabda4faae20c019cc392a148410288aa4e4bb"
+    },
+    "assets/sol-speech.svg": {
+      "source": "0172c940af9b323081e20dcebbbd8c2455a40251a42cafdf7c2b06e9ace698dc",
+      "sha256": "0172c940af9b323081e20dcebbbd8c2455a40251a42cafdf7c2b06e9ace698dc"
+    },
+    "assets/david-gpt2-generation-001/generation-001-spoken-edition.json": {
+      "source": "40563675b8afbd66e34480f8ba0c9f540c71406b15c0b9ca7961f1094f75f23b",
+      "sha256": "2f4bbb882d23f7ca61ba25ada0d0c2f7944bbc76826ebb46e2a4809526394851"
+    },
+    "assets/sol-root-api.json": {
+      "source": "156e538b6dbc65b966bebf659190c11de73bb1924ff1748eca82de55031ca226",
+      "sha256": "156e538b6dbc65b966bebf659190c11de73bb1924ff1748eca82de55031ca226"
+    },
+    "root-capabilities.html": {
+      "source": "e19aa3879b38c2ca32a598fb0079db7015b96dd970bc12ccd5fde49979990256",
+      "sha256": "e19aa3879b38c2ca32a598fb0079db7015b96dd970bc12ccd5fde49979990256"
+    },
+    "chat-openapi.json": {
+      "source": "18127d06f2315055f5ce614e8fe9c4740e1bb3785a094e3b640cdbb88686485f",
+      "sha256": "18127d06f2315055f5ce614e8fe9c4740e1bb3785a094e3b640cdbb88686485f"
+    },
+    "knowledge-openapi.json": {
+      "source": "461886b3c352c846df3b97e5e312b145226bc3d577f5566afc4a0ebc91b4d724",
+      "sha256": "461886b3c352c846df3b97e5e312b145226bc3d577f5566afc4a0ebc91b4d724"
+    },
+    "assets/share-previews/services.png": {
+      "source": "d73862f27c992a552ae6f1033786a80039fc5f258cb5cc763134edba2cfb844e",
+      "sha256": "d73862f27c992a552ae6f1033786a80039fc5f258cb5cc763134edba2cfb844e"
+    }
+  }
 }
