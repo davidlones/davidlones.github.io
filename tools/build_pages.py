@@ -198,6 +198,24 @@ def main():
             index.append({'id': name.replace('/', '-').replace('.', '-'), 'file': name, 'href': name,
                           'title': title(text, name), 'type': 'md' if name.endswith('.md') else 'html',
                           'source': 'www', 'private': False})
+    # Only the reviewed surviving public screenplay, never guessed drive editions.
+    screenplay = OUT/'screenplay-logs'
+    screenplay.mkdir()
+    reader = OUT/'documents/generation-001-lineage.html'
+    (screenplay/'index.html').write_text(continuum.readers.page(
+        'knowledge', 'Screenplay Drive',
+        '<p>One public screenplay is preserved in this edition. Other editions are unverified.</p>'
+        '<p><a href="/documents/generation-001-lineage.html">Generation 001 · The lineage enters the orb</a></p>'
+        '<p><a href="/sitemap.html?drive=screenplays">Browse the drive</a></p>'))
+    (OUT/'documents/knowledge.html').write_bytes((screenplay/'index.html').read_bytes())
+    (screenplay/'generation-001.html').write_bytes(reader.read_bytes())
+    index.append(dict(id='lineage-001',title='Generation 001 · The lineage enters the orb',
+                      file='screenplay-logs/generation-001.html',href='screenplay-logs/generation-001.html',
+                      type='html',source='www',series='Generation 001',private=False))
+    index.append(dict(id='screenplays',title='Screenplay Drive',file='screenplay-logs/index.html',
+                      href='screenplay-logs/',type='html',source='www',private=False))
+    sitemap.write_text(sitemap.read_text().replace('semanticMatches = await searchKnowledge(query, token) || [];',
+                                                 'semanticMatches = []; // Static archive uses local matches.'))
     (OUT / 'site-index.json').write_text(json.dumps(index, indent=2) + '\n')
     (OUT / 'knowledge-index.json').write_text('{"posts": []}\n')
     links = '\n'.join(f'<li><a href="/{html.escape(x["file"], quote=True)}">{html.escape(x["title"])}</a></li>' for x in index)
@@ -220,7 +238,7 @@ def main():
     (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nSitemap: {STATIC}/sitemap.xml\n')
     index += [{'file':p.relative_to(OUT).as_posix()} for p in sorted((OUT/'documents').glob('*.html'))]
     index += [{'file':'root-capabilities.html'}]
-    (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join('<url><loc>' + html.escape(STATIC + '/' + x['file']) + '</loc></url>' for x in index if x['file'].endswith('.html')) + '</urlset>')
+    (OUT / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + ''.join('<url><loc>' + html.escape(STATIC + '/' + (x['file'].removesuffix('index.html') if x['file']=='index.html' or x['file'].endswith('/index.html') else x['file'])) + '</loc></url>' for x in index if x['file'].endswith('.html')) + '</urlset>')
     continuum.inventory(OUT, services, adapted)
     (ROOT / 'build-report.json').write_text(json.dumps({'managed_files': len(managed), 'legacy_files': len(legacy), 'live_service_pages': services}, indent=2) + '\n')
     print(f'Built {OUT}: {len(managed)} managed files; {len(legacy)} preserved legacy files; {len(services)} service entry pages')
