@@ -4,6 +4,13 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      fallback:
+        description: Restore the filtered desktop without historical navigation
+        type: boolean
+        default: false
+env:
+  CONTINUUM_FALLBACK: ${{ inputs.fallback || 'false' }}
 permissions:
   contents: read
 concurrency:
@@ -11,20 +18,34 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python3 -m pip install beautifulsoup4==4.13.4 markdown-it-py==4.0.0 playwright==1.56.0
+      - run: google-chrome --version
       - run: python3 -m unittest discover -s tools -p 'test_*.py'
       - run: node tools/test_screensaver.cjs
       - run: node tools/test_screensaver_audio.cjs
       - run: python3 tools/build_pages.py
       - run: python3 tools/verify_pages.py
+      - run: python3 tools/browser_continuum.py
+        env:
+          CONTINUUM_BROWSER: chrome
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-checks
+          path: output/*.png
+          retention-days: 7
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

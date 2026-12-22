@@ -30,6 +30,7 @@ class References(HTMLParser):
 
 
 def main():
+    import continuum
     out = ROOT / '_site'
     assert out.is_dir(), 'Build first'
     names = files()
@@ -70,6 +71,9 @@ def main():
         body = path.read_text()
         assert '<script' not in body.lower(), f'Service app executes on Pages: {path}'
         assert 'Open live service at sol.system42.one' in body
+    continuum.verify(out)
+    for name in ["continuum","document","star-map"]:
+        subprocess.run(["node","--check",str(out/"pages"/(name+".js"))],check=True)
     if errors: raise SystemExit('\n'.join(errors))
     print(f'PASS: {len(names)} reviewed source files; local HTML references; {scripts} desktop scripts; artifact boundaries')
 

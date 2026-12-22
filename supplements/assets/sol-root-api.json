@@ -1,0 +1,1800 @@
+{
+ "operations": [
+  {
+   "name": "queryChat",
+   "method": "GET",
+   "path": "/api/chat/query",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "profile": {
+      "type": "string",
+      "enum": [
+       "reasoning",
+       "vision",
+       "vision_fast"
+      ]
+     },
+     "session": {
+      "type": "string"
+     },
+     "persist": {
+      "type": "integer",
+      "enum": [
+       0,
+       1
+      ]
+     },
+     "page_context": {
+      "type": "string"
+     },
+     "page_title": {
+      "type": "string"
+     },
+     "page_target": {
+      "type": "string"
+     },
+     "page_content_type": {
+      "type": "string"
+     },
+     "page_content": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "description": "Ask Sol a grounded question with ambient runtime awareness when available",
+   "read": false,
+   "family": "chat-openapi.json",
+   "query": true
+  },
+  {
+   "name": "chatTurn",
+   "method": "POST",
+   "path": "/api/chat",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "message": {
+      "type": "string",
+      "description": "Natural-language user message. For image-only turns, this may be omitted and Sol will default to describing the attached image. Text turns without explicit page context may use ambient runtime context from current site metrics, sensor readouts, and service telemetry."
+     },
+     "session": {
+      "type": "string",
+      "description": "Optional session identifier for continued conversation state."
+     },
+     "persist": {
+      "type": "boolean",
+      "description": "Set to true to persist the turn into session history."
+     },
+     "stream": {
+      "type": "boolean",
+      "description": "Set to true only if the caller expects an SSE stream. GPT Actions should usually leave this false."
+     },
+     "profile": {
+      "type": "string",
+      "enum": [
+       "reasoning",
+       "vision",
+       "vision_fast"
+      ],
+      "description": "Preferred backend profile. Use a vision profile when sending images."
+     },
+     "page_context": {
+      "type": "object",
+      "description": "Optional structured page context for grounding a reply in the current interface state. If omitted on text turns, Sol may use ambient runtime context when available.",
+      "properties": {
+       "target": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "content_type": {
+        "type": "string"
+       },
+       "headings": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "suggested_questions": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       },
+       "content": {
+        "type": "string"
+       }
+      }
+     },
+     "images": {
+      "type": "array",
+      "description": "Optional attached images for multimodal turns. Each image must currently be supplied as a data URL.",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string"
+        },
+        "mime_type": {
+         "type": "string",
+         "description": "Image MIME type such as image/jpeg or image/png."
+        },
+        "data_url": {
+         "type": "string",
+         "description": "A base64 data URL in the form data:image/<type>;base64,..."
+        }
+       },
+       "required": [
+        "data_url"
+       ]
+      }
+     }
+    },
+    "anyOf": [
+     {
+      "required": [
+       "message"
+      ]
+     },
+     {
+      "required": [
+       "images"
+      ]
+     }
+    ]
+   },
+   "description": "Send a chat turn, including optional images for vision and ambient runtime awareness for text turns",
+   "read": false,
+   "family": "chat-openapi.json",
+   "query": false
+  },
+  {
+   "name": "chatHealth",
+   "method": "GET",
+   "path": "/api/chat/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "Check chat backend readiness and active local model state",
+   "read": true,
+   "family": "chat-openapi.json",
+   "query": true
+  },
+  {
+   "name": "queryKnowledge",
+   "method": "GET",
+   "path": "/api/knowledge/query",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "top_k": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "hybrid",
+       "keyword",
+       "semantic"
+      ]
+     },
+     "path": {
+      "type": "string",
+      "maxLength": 500
+     },
+     "exact": {
+      "type": "boolean"
+     },
+     "series": {
+      "type": "string",
+      "maxLength": 200
+     }
+    },
+    "required": [
+     "query"
+    ]
+   },
+   "description": "Keyword, semantic, and hybrid search across Sol knowledge and transcripts",
+   "read": false,
+   "family": "chat-openapi.json",
+   "query": true
+  },
+  {
+   "name": "knowledgeHealth",
+   "method": "GET",
+   "path": "/api/knowledge/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "Check cache readiness, corpus identity, and index freshness",
+   "read": true,
+   "family": "chat-openapi.json",
+   "query": true
+  },
+  {
+   "name": "getPublicPushActivity",
+   "method": "GET",
+   "path": "/push/api/activity",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 200
+     }
+    },
+    "required": []
+   },
+   "description": "Read the recent public push activity log",
+   "read": true,
+   "family": "chat-openapi.json",
+   "query": true
+  },
+  {
+   "name": "sendPublicPush",
+   "method": "POST",
+   "path": "/push/api/send",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "tag": {
+      "type": "string"
+     },
+     "url": {
+      "type": "string"
+     },
+     "requireInteraction": {
+      "type": "boolean"
+     },
+     "renotify": {
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "title",
+     "body"
+    ]
+   },
+   "description": "Queue a public push notification to the public /push feed",
+   "read": false,
+   "family": "chat-openapi.json",
+   "query": false
+  },
+  {
+   "name": "echoDiagnostic",
+   "method": "GET",
+   "path": "/api/diagnostics/echo",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "json",
+       "text",
+       "html"
+      ]
+     }
+    },
+    "required": []
+   },
+   "description": "echoDiagnostic",
+   "read": true,
+   "family": "diagnostics-openapi.json",
+   "query": true
+  },
+  {
+   "name": "inspectDiagnostic",
+   "method": "HEAD",
+   "path": "/api/diagnostics/echo",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "q": {
+      "type": "string"
+     },
+     "format": {
+      "type": "string",
+      "enum": [
+       "json",
+       "text",
+       "html"
+      ]
+     }
+    },
+    "required": []
+   },
+   "description": "inspectDiagnostic",
+   "read": true,
+   "family": "diagnostics-openapi.json",
+   "query": true
+  },
+  {
+   "name": "submitPublicEspMessage",
+   "method": "POST",
+   "path": "/unified-clock/esp/api/messages",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "sender": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,11}$",
+      "description": "Self-declared public handle."
+     },
+     "message": {
+      "type": "string",
+      "pattern": "^[ -~]{1,50}$",
+      "maxLength": 50,
+      "description": "Printable ASCII with at least one non-space character."
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "success",
+       "warning",
+       "critical"
+      ]
+     },
+     "duration": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+     },
+     "ack": {
+      "type": "boolean",
+      "description": "Correlate the on-device button dismissal when available."
+     }
+    },
+    "required": [
+     "sender",
+     "message"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Send an account-free LCD message",
+   "read": false,
+   "family": "esp-messaging-openapi.json",
+   "query": false
+  },
+  {
+   "name": "submitLegacyEspNotification",
+   "method": "POST",
+   "path": "/unified-clock/esp/api/command",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "deviceId": {
+      "type": "string",
+      "enum": [
+       "sol-dongle-f2339c"
+      ]
+     },
+     "command": {
+      "const": "notification"
+     },
+     "payload": {
+      "type": "object",
+      "properties": {
+       "sender": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,11}$",
+        "description": "Self-declared public handle."
+       },
+       "title": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,11}$",
+        "description": "Self-declared public handle."
+       },
+       "body": {
+        "type": "string",
+        "pattern": "^[ -~]{1,50}$",
+        "maxLength": 50,
+        "description": "Printable ASCII with at least one non-space character."
+       },
+       "timeout": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 30
+       },
+       "severity": {
+        "type": "string",
+        "enum": [
+         "info",
+         "success",
+         "warning",
+         "critical"
+        ]
+       },
+       "ack": {
+        "type": "boolean",
+        "description": "Correlate the on-device button dismissal when available."
+       }
+      },
+      "required": [
+       "body"
+      ],
+      "additionalProperties": false,
+      "anyOf": [
+       {
+        "required": [
+         "sender"
+        ]
+       },
+       {
+        "required": [
+         "title"
+        ]
+       }
+      ]
+     }
+    },
+    "required": [
+     "deviceId",
+     "command",
+     "payload"
+    ]
+   },
+   "description": "Send via the legacy notification envelope",
+   "read": false,
+   "family": "esp-messaging-openapi.json",
+   "query": false
+  },
+  {
+   "name": "getPublicEspReceipt",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/messages/receipt",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{32}$"
+     }
+    },
+    "required": [
+     "id"
+    ]
+   },
+   "description": "Read a public delivery receipt",
+   "read": true,
+   "family": "esp-messaging-openapi.json",
+   "query": true
+  },
+  {
+   "name": "controlPublicEspDevice",
+   "method": "POST",
+   "path": "/unified-clock/esp/api/controls",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "deviceId": {
+      "type": "string",
+      "enum": [
+       "sol-dongle-f2339c"
+      ]
+     },
+     "command": {
+      "type": "string",
+      "enum": [
+       "animation.play",
+       "animation.status",
+       "animation.stop",
+       "dice.confirm",
+       "dice.forget",
+       "dice.pair",
+       "dice.reconnect",
+       "dice.release",
+       "dice.select",
+       "dice.status",
+       "display.clear",
+       "display.control_qr",
+       "display.lines",
+       "display.progress",
+       "display.sleep",
+       "display.status",
+       "display.wake",
+       "rgb.blink",
+       "rgb.off",
+       "rgb.set"
+      ]
+     },
+     "payload": {
+      "type": "object",
+      "description": "Existing per-command Unified Clock payload."
+     }
+    },
+    "required": [
+     "deviceId",
+     "command"
+    ]
+   },
+   "description": "Use a public display, LED, animation or D20 control",
+   "read": false,
+   "family": "esp-messaging-openapi.json",
+   "query": false
+  },
+  {
+   "name": "castPublicEspFrame",
+   "method": "POST",
+   "path": "/unified-clock/esp/api/controls/frame",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "deviceId": {
+      "type": "string",
+      "enum": [
+       "sol-dongle-f2339c"
+      ]
+     },
+     "frameBase64": {
+      "type": "string",
+      "contentEncoding": "base64",
+      "minLength": 34136,
+      "maxLength": 34136,
+      "description": "Exactly 25,600 bytes of 160 by 80 RGB565LE."
+     }
+    },
+    "required": [
+     "deviceId",
+     "frameBase64"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Send one 160 by 80 RGB565LE frame",
+   "read": false,
+   "family": "esp-messaging-openapi.json",
+   "query": false
+  },
+  {
+   "name": "getPublicEspState",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/state",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "Read live public node state and summary",
+   "read": true,
+   "family": "esp-messaging-openapi.json",
+   "query": true
+  },
+  {
+   "name": "dispatchExplicitEspQuery",
+   "method": "POST",
+   "path": "/api/knowledge/dispatch",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "sender": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,11}$",
+      "description": "Self-declared public handle."
+     },
+     "query": {
+      "type": "string",
+      "pattern": "^@esp/pocket-display [ -~]{1,50}$"
+     },
+     "severity": {
+      "type": "string",
+      "enum": [
+       "info",
+       "success",
+       "warning",
+       "critical"
+      ]
+     },
+     "duration": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30
+     },
+     "ack": {
+      "type": "boolean",
+      "description": "Correlate the on-device button dismissal when available."
+     }
+    },
+    "required": [
+     "sender",
+     "query"
+    ],
+    "additionalProperties": false
+   },
+   "description": "Send an explicitly addressed query to the LCD",
+   "read": false,
+   "family": "esp-messaging-openapi.json",
+   "query": false
+  },
+  {
+   "name": "getPublicEspNotifications",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/history/notifications",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "node": {
+      "type": "string",
+      "enum": [
+       "sol-dongle-f2339c"
+      ]
+     },
+     "before": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 250
+     }
+    },
+    "required": [
+     "node"
+    ]
+   },
+   "description": "Read the node's notifications history",
+   "read": true,
+   "family": "esp-messaging-openapi.json",
+   "query": true
+  },
+  {
+   "name": "getPublicEspRolls",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/history/rolls",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "node": {
+      "type": "string",
+      "enum": [
+       "sol-dongle-f2339c"
+      ]
+     },
+     "before": {
+      "type": "integer",
+      "minimum": 1
+     },
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": [
+     "node"
+    ]
+   },
+   "description": "Read the node's rolls history",
+   "read": true,
+   "family": "esp-messaging-openapi.json",
+   "query": true
+  },
+  {
+   "name": "discoverNeoririsClockTowerApi",
+   "method": "GET",
+   "path": "/api/neoriris-clock-tower",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "List API routes and documentation",
+   "read": true,
+   "family": "neoriris-clock-tower-openapi.json",
+   "query": true
+  },
+  {
+   "name": "getNeoririsClockTowerHealth",
+   "method": "GET",
+   "path": "/api/neoriris-clock-tower/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "Check API and Minecraft server reachability",
+   "read": true,
+   "family": "neoriris-clock-tower-openapi.json",
+   "query": true
+  },
+  {
+   "name": "getNeoririsClockTowerStatus",
+   "method": "GET",
+   "path": "/api/neoriris-clock-tower/status",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "Read the live seven-segment tower and Minecraft server state",
+   "read": true,
+   "family": "neoriris-clock-tower-openapi.json",
+   "query": true
+  },
+  {
+   "name": "health_health_get",
+   "method": "GET",
+   "path": "/api/david-continuation/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "Health",
+   "read": true,
+   "family": "downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "query": true
+  },
+  {
+   "name": "models_v1_models_get",
+   "method": "GET",
+   "path": "/api/david-continuation/v1/models",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "Models",
+   "read": true,
+   "family": "downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "query": true
+  },
+  {
+   "name": "model_lineage_v1_lineage_get",
+   "method": "GET",
+   "path": "/api/david-continuation/v1/lineage",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "Model Lineage",
+   "read": true,
+   "family": "downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "query": true
+  },
+  {
+   "name": "continuations_v1_continuations_post",
+   "method": "POST",
+   "path": "/api/david-continuation/v1/continuations",
+   "schema": {
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "maxLength": 24000,
+      "minLength": 1,
+      "title": "Prompt"
+     },
+     "prefix": {
+      "type": "string",
+      "maxLength": 4000,
+      "title": "Prefix"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "david",
+       "screenplay",
+       "filesystem"
+      ],
+      "title": "Mode"
+     },
+     "source_title": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Title"
+     },
+     "knowledge": {
+      "properties": {
+       "enabled": {
+        "type": "boolean",
+        "title": "Enabled"
+       },
+       "query": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 4000
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Query"
+       },
+       "top_k": {
+        "type": "integer",
+        "maximum": 10.0,
+        "minimum": 1.0,
+        "title": "Top K"
+       },
+       "max_chars_per_hit": {
+        "type": "integer",
+        "maximum": 2000.0,
+        "minimum": 100.0,
+        "title": "Max Chars Per Hit"
+       }
+      },
+      "type": "object",
+      "title": "KnowledgeOptions"
+     },
+     "max_tokens": {
+      "type": "integer",
+      "maximum": 768.0,
+      "minimum": 1.0,
+      "title": "Max Tokens"
+     },
+     "temperature": {
+      "type": "number",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "title": "Temperature"
+     },
+     "top_p": {
+      "type": "number",
+      "maximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Top P"
+     },
+     "top_k": {
+      "type": "integer",
+      "maximum": 200.0,
+      "minimum": 0.0,
+      "title": "Top K"
+     },
+     "seed": {
+      "type": "integer",
+      "title": "Seed"
+     }
+    },
+    "type": "object",
+    "required": [
+     "prompt"
+    ],
+    "title": "ContinuationRequest"
+   },
+   "description": "Continuations",
+   "read": false,
+   "family": "downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "query": false
+  },
+  {
+   "name": "ensemble_continuations_v1_ensemble_continuations_post",
+   "method": "POST",
+   "path": "/api/david-continuation/v1/ensemble-continuations",
+   "schema": {
+    "properties": {
+     "prompt": {
+      "type": "string",
+      "maxLength": 24000,
+      "minLength": 1,
+      "title": "Prompt"
+     },
+     "prefix": {
+      "type": "string",
+      "maxLength": 4000,
+      "title": "Prefix"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "david",
+       "screenplay",
+       "filesystem"
+      ],
+      "title": "Mode"
+     },
+     "source_title": {
+      "anyOf": [
+       {
+        "type": "string",
+        "maxLength": 4000
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Source Title"
+     },
+     "knowledge": {
+      "properties": {
+       "enabled": {
+        "type": "boolean",
+        "title": "Enabled"
+       },
+       "query": {
+        "anyOf": [
+         {
+          "type": "string",
+          "maxLength": 4000
+         },
+         {
+          "type": "null"
+         }
+        ],
+        "title": "Query"
+       },
+       "top_k": {
+        "type": "integer",
+        "maximum": 10.0,
+        "minimum": 1.0,
+        "title": "Top K"
+       },
+       "max_chars_per_hit": {
+        "type": "integer",
+        "maximum": 2000.0,
+        "minimum": 100.0,
+        "title": "Max Chars Per Hit"
+       }
+      },
+      "type": "object",
+      "title": "KnowledgeOptions"
+     },
+     "max_tokens": {
+      "type": "integer",
+      "maximum": 768.0,
+      "minimum": 1.0,
+      "title": "Max Tokens"
+     },
+     "temperature": {
+      "type": "number",
+      "maximum": 2.0,
+      "minimum": 0.0,
+      "title": "Temperature"
+     },
+     "top_p": {
+      "type": "number",
+      "maximum": 1.0,
+      "exclusiveMinimum": 0.0,
+      "title": "Top P"
+     },
+     "top_k": {
+      "type": "integer",
+      "maximum": 200.0,
+      "minimum": 0.0,
+      "title": "Top K"
+     },
+     "seed": {
+      "type": "integer",
+      "title": "Seed"
+     },
+     "model_ids": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "maxItems": 8,
+      "minItems": 1,
+      "title": "Model Ids"
+     }
+    },
+    "type": "object",
+    "required": [
+     "prompt",
+     "model_ids"
+    ],
+    "title": "EnsembleContinuationRequest"
+   },
+   "description": "Ensemble Continuations",
+   "read": false,
+   "family": "downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "query": false
+  },
+  {
+   "name": "solStateHealth",
+   "method": "GET",
+   "path": "/api/state/health",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "solStateHealth",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "solRuntimeState",
+   "method": "GET",
+   "path": "/api/state",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "solRuntimeState",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "redBlueVotes",
+   "method": "GET",
+   "path": "/api/state/redblue/vote",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "redBlueVotes",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "solLogbook",
+   "method": "GET",
+   "path": "/api/logbook/messages",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "solLogbook",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "solRadioStatus",
+   "method": "GET",
+   "path": "/api/radio/status",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "solRadioStatus",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "civicSourceHealth",
+   "method": "GET",
+   "path": "/api/crime/sources/health",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "civicSourceHealth",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "civicSummary",
+   "method": "GET",
+   "path": "/api/crime/stats/summary",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "civicSummary",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "publicStations",
+   "method": "GET",
+   "path": "/api/start/stations",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "publicStations",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "publicPushStatus",
+   "method": "GET",
+   "path": "/push/api/status",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "publicPushStatus",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "dimensionalDoorsStatus",
+   "method": "GET",
+   "path": "/api/dimensional-doors-recovery/status",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "dimensionalDoorsStatus",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "solMcpHealth",
+   "method": "GET",
+   "path": "/api/mcp/sol/health",
+   "schema": {
+    "type": "object",
+    "properties": {}
+   },
+   "description": "solMcpHealth",
+   "read": true,
+   "family": "site",
+   "query": true
+  },
+  {
+   "name": "dashboardHealth",
+   "method": "GET",
+   "path": "/api/dashboard/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "dashboardHealth",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "dashboardAccessHealth",
+   "method": "GET",
+   "path": "/api/dashboard-access/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "dashboardAccessHealth",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "transcriptDatabaseHealth",
+   "method": "GET",
+   "path": "/api/yts/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "transcriptDatabaseHealth",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "transcriptDatabaseStats",
+   "method": "GET",
+   "path": "/api/yts/stats",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "transcriptDatabaseStats",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "saaynModels",
+   "method": "GET",
+   "path": "/api/saayn/v1/models",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "saaynModels",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "saaynHealth",
+   "method": "GET",
+   "path": "/api/saayn/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "saaynHealth",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "saaynChat",
+   "method": "POST",
+   "path": "/api/saayn/v1/chat/completions",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "model": {
+      "type": "string"
+     },
+     "messages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+       "type": "object",
+       "properties": {
+        "role": {
+         "type": "string",
+         "enum": [
+          "user",
+          "assistant"
+         ]
+        },
+        "content": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "role",
+        "content"
+       ]
+      }
+     }
+    },
+    "required": [
+     "model",
+     "messages"
+    ]
+   },
+   "description": "saaynChat",
+   "read": false,
+   "family": "public site",
+   "query": false
+  },
+  {
+   "name": "listZipArchive",
+   "method": "GET",
+   "path": "/api/zip-drive/list",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "archive": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "archive"
+    ]
+   },
+   "description": "listZipArchive",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "postLogbookMessage",
+   "method": "POST",
+   "path": "/api/logbook/messages",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "channel": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "name",
+     "message"
+    ]
+   },
+   "description": "postLogbookMessage",
+   "read": false,
+   "family": "public site",
+   "query": false
+  },
+  {
+   "name": "civicIncidents",
+   "method": "GET",
+   "path": "/api/crime/incidents",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": []
+   },
+   "description": "civicIncidents",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "civicReportsContext",
+   "method": "GET",
+   "path": "/api/crime/reports/context",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "civicReportsContext",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "civicSources",
+   "method": "GET",
+   "path": "/api/crime/sources",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "civicSources",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "civicAircraft",
+   "method": "GET",
+   "path": "/api/crime/aircraft/live",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "civicAircraft",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "publicPushKey",
+   "method": "GET",
+   "path": "/push/api/public-key",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "publicPushKey",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "radioHealth",
+   "method": "GET",
+   "path": "/api/radio/health",
+   "schema": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   },
+   "description": "radioHealth",
+   "read": true,
+   "family": "public site",
+   "query": true
+  },
+  {
+   "name": "radioEvents",
+   "method": "GET",
+   "path": "/api/radio/events",
+   "schema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100
+     }
+    },
+    "required": []
+   },
+   "description": "radioEvents",
+   "read": true,
+   "family": "public site",
+   "query": true
+  }
+ ],
+ "catalog": [
+  {
+   "name": "queryChat",
+   "method": "GET",
+   "path": "/api/chat/query",
+   "contract": "/chat-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "chatTurn",
+   "method": "POST",
+   "path": "/api/chat",
+   "contract": "/chat-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "chatHealth",
+   "method": "GET",
+   "path": "/api/chat/health",
+   "contract": "/chat-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "queryKnowledge",
+   "method": "GET",
+   "path": "/api/knowledge/query",
+   "contract": "/chat-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "knowledgeHealth",
+   "method": "GET",
+   "path": "/api/knowledge/health",
+   "contract": "/chat-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "getPublicPushActivity",
+   "method": "GET",
+   "path": "/push/api/activity",
+   "contract": "/chat-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "sendPublicPush",
+   "method": "POST",
+   "path": "/push/api/send",
+   "contract": "/chat-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "queryKnowledge",
+   "method": "GET",
+   "path": "/api/knowledge/query",
+   "contract": "/knowledge-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "knowledgeHealth",
+   "method": "GET",
+   "path": "/api/knowledge/health",
+   "contract": "/knowledge-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "echoDiagnostic",
+   "method": "GET",
+   "path": "/api/diagnostics/echo",
+   "contract": "/diagnostics-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "inspectDiagnostic",
+   "method": "HEAD",
+   "path": "/api/diagnostics/echo",
+   "contract": "/diagnostics-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "submitPublicEspMessage",
+   "method": "POST",
+   "path": "/unified-clock/esp/api/messages",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "submitLegacyEspNotification",
+   "method": "POST",
+   "path": "/unified-clock/esp/api/command",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "preparePublicEspMessage",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/messages/prepare",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "redeemPublicEspSubmission",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/messages/redeem",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "getPublicEspReceipt",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/messages/receipt",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "controlPublicEspDevice",
+   "method": "POST",
+   "path": "/unified-clock/esp/api/controls",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "castPublicEspFrame",
+   "method": "POST",
+   "path": "/unified-clock/esp/api/controls/frame",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "getPublicEspState",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/state",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "dispatchExplicitEspQuery",
+   "method": "POST",
+   "path": "/api/knowledge/dispatch",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "prepareExplicitEspQuery",
+   "method": "GET",
+   "path": "/api/knowledge/dispatch/prepare",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "getPublicEspNotifications",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/history/notifications",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "getPublicEspRolls",
+   "method": "GET",
+   "path": "/unified-clock/esp/api/history/rolls",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "preparePublicEspHtml",
+   "method": "GET",
+   "path": "/esp-messaging/prepare",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "reviewPublicEspHtml",
+   "method": "GET",
+   "path": "/esp-messaging/review",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "confirmPublicEspHtml",
+   "method": "POST",
+   "path": "/esp-messaging/send",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "getPublicEspHtmlReceipt",
+   "method": "GET",
+   "path": "/esp-messaging/receipt/{submissionId}",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "handleAddressedKnowledgeEspQuery",
+   "method": "GET",
+   "path": "/api/knowledge/query",
+   "contract": "/esp-messaging-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "discoverNeoririsClockTowerApi",
+   "method": "GET",
+   "path": "/api/neoriris-clock-tower",
+   "contract": "/neoriris-clock-tower-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "getNeoririsClockTowerHealth",
+   "method": "GET",
+   "path": "/api/neoriris-clock-tower/health",
+   "contract": "/neoriris-clock-tower-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "getNeoririsClockTowerStatus",
+   "method": "GET",
+   "path": "/api/neoriris-clock-tower/status",
+   "contract": "/neoriris-clock-tower-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "authorizeNeoririsClockTower",
+   "method": "POST",
+   "path": "/api/neoriris-clock-tower/authorize",
+   "contract": "/neoriris-clock-tower-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "setNeoririsClockTower",
+   "method": "POST",
+   "path": "/api/neoriris-clock-tower/set",
+   "contract": "/neoriris-clock-tower-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "health_health_get",
+   "method": "GET",
+   "path": "/api/david-continuation/health",
+   "contract": "/downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "models_v1_models_get",
+   "method": "GET",
+   "path": "/api/david-continuation/v1/models",
+   "contract": "/downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "model_lineage_v1_lineage_get",
+   "method": "GET",
+   "path": "/api/david-continuation/v1/lineage",
+   "contract": "/downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "speech_v1_speech_post",
+   "method": "POST",
+   "path": "/api/david-continuation/v1/speech",
+   "contract": "/downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "access": "native"
+  },
+  {
+   "name": "continuations_v1_continuations_post",
+   "method": "POST",
+   "path": "/api/david-continuation/v1/continuations",
+   "contract": "/downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "ensemble_continuations_v1_ensemble_continuations_post",
+   "method": "POST",
+   "path": "/api/david-continuation/v1/ensemble-continuations",
+   "contract": "/downloads/david-gpt2-gemma/david-continuation-openapi.json",
+   "access": "public"
+  },
+  {
+   "name": "list_voices",
+   "method": "GET",
+   "path": "/v1/audio/voices",
+   "contract": "/speech/openapi.json",
+   "access": "public or Owner"
+  },
+  {
+   "name": "synthesize_speech",
+   "method": "POST",
+   "path": "/v1/audio/speech",
+   "contract": "/speech/openapi.json",
+   "access": "public or Owner"
+  },
+  {
+   "name": "submit_speech_job",
+   "method": "POST",
+   "path": "/v1/audio/jobs",
+   "contract": "/speech/openapi.json",
+   "access": "public or Owner"
+  },
+  {
+   "name": "get_speech_job",
+   "method": "GET",
+   "path": "/v1/audio/jobs/{id}",
+   "contract": "/speech/openapi.json",
+   "access": "public or Owner"
+  },
+  {
+   "name": "get_speech_audio",
+   "method": "GET",
+   "path": "/v1/audio/jobs/{id}/audio",
+   "contract": "/speech/openapi.json",
+   "access": "public or Owner"
+  }
+ ],
+ "references": {
+  "Civic telemetry": "/api/crime/docs",
+  "Dashboard": "/dashboard/",
+  "Zip drive": "/api/zip-drive/list",
+  "Transcripts": "/api/yts/",
+  "SOL MCP": "/api/mcp/sol/mcp",
+  "Haunted Christmas": "/api/mcp/sol/christmas-lights",
+  "Home Assistant": "/homeassistant/",
+  "Services Desk": "/services/desk/",
+  "SAAYN": "/saayn-spreadsheet-gpt2.html",
+  "Unified Clock": "/unified-clock/",
+  "Public node": "/esp-messaging.html",
+  "Radio observatory": "/api/radio/",
+  "Dashboard access": "/dashboard/",
+  "Private node and schedules": "/unified-clock/",
+  "Published file shares": "/gui/",
+  "Personality API": "/personality-quiz/",
+  "Site API reference": "/api-reference.md",
+  "Speech Studio": "/speech/",
+  "Speech API": "/speech/openapi.json"
+ },
+ "mcp": {
+  "/api/mcp/sol/christmas-lights/mcp": [
+   "listInstallationLights",
+   "requestInstallationBrightness",
+   "requestInstallationColor",
+   "requestInstallationScene",
+   "getInstallationReceipt"
+  ],
+  "/api/mcp/sol/mcp": [
+   "search",
+   "fetch",
+   "getSystemStatus",
+   "searchTranscripts",
+   "getTranscript",
+   "list_voices",
+   "synthesize_speech",
+   "generate_audio_drama",
+   "get_speech_job",
+   "get_speech_audio"
+  ]
+ }
+}

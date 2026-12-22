@@ -1,0 +1,594 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Sol Knowledge API",
+    "version": "1.2.0",
+    "description": "Read-only hybrid lexical, semantic, and cross-modal video-frame search over Sol's public memory cache. Text chunks use the primary embedding backend; videos also carry CLIP still-frame vectors so ordinary language can retrieve relevant media."
+  },
+  "servers": [
+    {
+      "url": "https://sol.system42.one"
+    }
+  ],
+  "paths": {
+    "/api/knowledge/query": {
+      "get": {
+        "operationId": "queryKnowledge",
+        "summary": "Keyword, semantic, and hybrid search across Sol knowledge and transcripts",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Natural-language query text."
+          },
+          {
+            "name": "top_k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 5,
+              "minimum": 1,
+              "maximum": 12
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "hybrid",
+                "keyword",
+                "semantic"
+              ],
+              "default": "hybrid"
+            },
+            "description": "Keyword matches indexed terms without embedding inference. Semantic uses corpus-native vectors. Hybrid combines lexical and semantic evidence."
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500
+            },
+            "description": "Optional case-insensitive substring filter over source paths."
+          },
+          {
+            "name": "exact",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "When true, return only chunks containing the normalized query as an exact phrase."
+          },
+          {
+            "name": "series",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "description": "Filter screenplay results by the full series name, ignoring case. Use path=screenplay-logs/ to select the whole archive."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Top matching knowledge chunks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "query": {
+                          "type": "string"
+                        },
+                        "top_k": {
+                          "type": "integer"
+                        },
+                        "backend": {
+                          "type": "string"
+                        },
+                        "cache_path": {
+                          "type": "string"
+                        },
+                        "requested_backend": {
+                          "type": "string"
+                        },
+                        "warning": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "ranking_mode": {
+                          "type": "string"
+                        },
+                        "path_filter": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "exact_match_only": {
+                          "type": "boolean"
+                        },
+                        "candidate_count": {
+                          "type": "integer"
+                        },
+                        "modalities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rank": {
+                                "type": "integer"
+                              },
+                              "score": {
+                                "type": "number",
+                                "description": "Raw semantic cosine score retained for backward compatibility."
+                              },
+                              "semantic_score": {
+                                "type": ["number", "null"]
+                              },
+                              "semantic_rank": {
+                                "type": "integer"
+                              },
+                              "keyword_score": {
+                                "type": "number",
+                                "description": "Fraction of meaningful query terms present in the source chunk or path."
+                              },
+                              "rank_score": {
+                                "type": "number",
+                                "description": "Combined score used for ordering in hybrid mode."
+                              },
+                              "exact_match": {
+                                "type": "boolean"
+                              },
+                              "lexical_bonus": {
+                                "type": "number"
+                              },
+                              "title_path_bonus": {
+                                "type": "number"
+                              },
+                              "heading_bonus": {
+                                "type": "number"
+                              },
+                              "exact_term_bonus": {
+                                "type": "number"
+                              },
+                              "tag_bonus": {
+                                "type": "number",
+                                "description": "Intent-aware source-type bonus, such as preferring a changelog for version or recent-change queries."
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "chunk": {
+                                "type": "integer"
+                              },
+                              "doc_key": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "modality": {
+                                "type": "string",
+                                "enum": [
+                                  "text",
+                                  "visual",
+                                  "text+visual",
+                                  "transcript"
+                                ]
+                              },
+                              "visual_score": {
+                                "type": "number"
+                              },
+                              "media_url": {
+                                "type": "string"
+                              },
+                              "video_file": {
+                                "type": "string"
+                              },
+                              "frame_url": {
+                                "type": "string"
+                              },
+                              "frame_timestamp": {
+                                "type": "number"
+                              },
+                              "frame_concepts": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "canonical_url": {
+                                "type": "string",
+                                "description": "Canonical screenplay page"
+                              },
+                              "section_url": {
+                                "type": "string",
+                                "description": "Canonical page with matching section"
+                              },
+                              "document_id": {
+                                "type": "string",
+                                "description": "Permanent Google Drive file ID"
+                              },
+                              "source_revision": {
+                                "type": "string",
+                                "description": "Current source revision identity"
+                              },
+                              "searchable_revision": {
+                                "type": "string",
+                                "description": "Revision represented by this hit"
+                              },
+                              "revision_source": {
+                                "type": "string",
+                                "description": "Drive revision or SHA-256 fallback"
+                              },
+                              "indexed_at": {
+                                "type": "string",
+                                "description": "UTC time this revision was attached to Knowledge"
+                              },
+                              "content_sha256": {
+                                "type": "string",
+                                "description": "SHA-256 of the source export"
+                              },
+                              "section_anchor": {
+                                "type": "string",
+                                "description": "Matching HTML section anchor"
+                              },
+                              "source_kind": {
+                                "type": "string",
+                                "description": "Archive provenance, which does not independently verify history"
+                              },
+                              "visibility": {
+                                "type": "string",
+                                "description": "Publication visibility"
+                              },
+                              "creator": {
+                                "type": ["string", "null"]
+                              },
+                              "platform": {
+                                "type": "string"
+                              },
+                              "video_id": {
+                                "type": "string"
+                              },
+                              "timestamp": {
+                                "type": "string"
+                              },
+                              "start_seconds": {
+                                "type": "number"
+                              },
+                              "end_seconds": {
+                                "type": "number"
+                              },
+                              "transcript_hash": {
+                                "type": ["string", "null"]
+                              },
+                              "transcript_language": {
+                                "type": ["string", "null"]
+                              },
+                              "is_generated": {
+                                "type": ["boolean", "null"]
+                              },
+                              "provenance": {
+                                "type": "object"
+                              },
+                              "title": {
+                                "type": "string",
+                                "description": "Source title"
+                              },
+                              "series": {
+                                "type": "string",
+                                "description": "Archive series"
+                              },
+                              "source_url": {
+                                "type": "string",
+                                "description": "Authorized public source link"
+                              },
+                              "published_text_sha256": {
+                                "type": "string",
+                                "description": "SHA-256 of normalized text in the public transcript representation."
+                              }
+                            },
+                            "required": [
+                              "rank",
+                              "score",
+                              "semantic_score",
+                              "semantic_rank",
+                              "keyword_score",
+                              "rank_score",
+                              "exact_match",
+                              "lexical_bonus",
+                              "title_path_bonus",
+                              "heading_bonus",
+                              "exact_term_bonus",
+                              "tag_bonus",
+                              "path",
+                              "chunk",
+                              "doc_key",
+                              "text"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "query",
+                        "top_k",
+                        "backend",
+                        "ranking_mode",
+                        "exact_match_only",
+                        "candidate_count",
+                        "results"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "query",
+                        "backend",
+                        "source_url",
+                        "retrieved_at",
+                        "results",
+                        "ranking_mode",
+                        "top_k",
+                        "candidate_count"
+                      ],
+                      "properties": {
+                        "backend": {
+                          "const": "public_d20_archive"
+                        },
+                        "query": {
+                          "type": "string"
+                        },
+                        "ranking_mode": {
+                          "const": "archive_order"
+                        },
+                        "source_url": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "retrieved_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "top_k": {
+                          "type": "integer"
+                        },
+                        "candidate_count": {
+                          "type": "integer"
+                        },
+                        "results": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "event_id",
+                              "recorded_at",
+                              "result",
+                              "text",
+                              "rank",
+                              "path",
+                              "doc_key"
+                            ],
+                            "properties": {
+                              "event_id": {
+                                "type": "string"
+                              },
+                              "recorded_at": {
+                                "type": "string"
+                              },
+                              "result": {
+                                "type": "integer"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "rank": {
+                                "type": "integer"
+                              },
+                              "path": {
+                                "type": "string"
+                              },
+                              "doc_key": {
+                                "type": "string"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Public ESP preparation or receipt for an exact addressed query."
+              }
+            }
+          }
+        },
+        "description": "This search remains read-only for every query string. The explicitly addressed device dispatch operations are documented in the linked ESP contract. Informational queries search the index. The exact addressed ESP FROM form prepares a message, and an explicit ESP CONFIRM query carrying a live token submits it. See the ESP contract for both forms. Current D20 roll requests use the public archive unless an explicit index mode, exact match or path filter is selected. An unavailable archive returns HTTP 503. Screenplays use the same Knowledge index. Use path=screenplay-logs/ for the public archive and exact=true for phrases.",
+        "externalDocs": {
+          "description": "Explicit ESP dispatch contract",
+          "url": "https://sol.system42.one/esp-messaging-openapi.json"
+        }
+      }
+    },
+    "/api/knowledge/health": {
+      "get": {
+        "operationId": "knowledgeHealth",
+        "summary": "Check cache readiness, corpus identity, and index freshness",
+        "responses": {
+          "200": {
+            "description": "Current cache status, including query-embedding cache metadata when available",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "backend": {
+                      "type": "string"
+                    },
+                    "cache_path": {
+                      "type": "string"
+                    },
+                    "knowledge_dir": {
+                      "type": "string"
+                    },
+                    "docs": {
+                      "type": "integer",
+                      "description": "Backward-compatible count of indexed chunks, not source documents."
+                    },
+                    "indexed_sources": {
+                      "type": "integer",
+                      "description": "Number of indexed source files."
+                    },
+                    "index": {
+                      "type": "object",
+                      "properties": {
+                        "indexed_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "index_age_seconds": {
+                          "type": "integer"
+                        },
+                        "source_roots": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "exclude_globs": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "file_count": {
+                          "type": "integer"
+                        },
+                        "chunk_count": {
+                          "type": "integer"
+                        },
+                        "discovered_file_count": {
+                          "type": "integer"
+                        },
+                        "new_file_count": {
+                          "type": "integer"
+                        },
+                        "changed_file_count": {
+                          "type": "integer"
+                        },
+                        "removed_file_count": {
+                          "type": "integer"
+                        },
+                        "same_file_count": {
+                          "type": "integer"
+                        },
+                        "stale": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "indexed_at",
+                        "source_roots",
+                        "file_count",
+                        "chunk_count",
+                        "new_file_count",
+                        "changed_file_count",
+                        "removed_file_count",
+                        "stale"
+                      ]
+                    },
+                    "default_ranking_mode": {
+                      "type": "string"
+                    },
+                    "ranking_modes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "query_cache_path": {
+                      "type": "string"
+                    },
+                    "query_cache_entries": {
+                      "type": "integer"
+                    },
+                    "video_frame_index": {
+                      "type": "object",
+                      "properties": {
+                        "ok": {
+                          "type": "boolean"
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "dimension": {
+                          "type": "integer"
+                        },
+                        "videos": {
+                          "type": "integer"
+                        },
+                        "frames": {
+                          "type": "integer"
+                        },
+                        "indexed_at": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  "required": [
+                    "ok",
+                    "backend",
+                    "cache_path",
+                    "knowledge_dir",
+                    "docs",
+                    "indexed_sources",
+                    "index",
+                    "default_ranking_mode",
+                    "ranking_modes",
+                    "query_cache_path",
+                    "query_cache_entries"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
