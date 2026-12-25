@@ -150,7 +150,7 @@ def main():
         target.parent.mkdir(parents=True,exist_ok=True)
         with target.open('xb') as f: f.write(data)
     (OUT/'pages').mkdir()
-    for asset in ['archive-mode.js','archive.css','continuum.js','document.js']:
+    for asset in ['archive-mode.js','archive.css','continuum.js','document.js','eclipse.html','eclipse.js']:
         shutil.copyfile(ordinary(ROOT/'pages',asset),OUT/'pages'/asset)
     continuum.readers_and_map(OUT)
     fallback = os.environ.get('CONTINUUM_FALLBACK') == 'true'

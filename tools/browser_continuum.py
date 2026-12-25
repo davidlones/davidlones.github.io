@@ -145,6 +145,17 @@ with sync_playwright() as pw:
         assert page.locator("canvas").first.evaluate(
             "el=>el.width>100 && el.height>100"
         )
+        visit("/gui/")
+        page.locator('#static-archive-navigation a[href="/pages/eclipse.html"]').click()
+        page.wait_for_url("**/pages/eclipse.html")
+        page.locator("#depth").press("Home")
+        page.wait_for_function("document.getElementById('meter').textContent.includes('1.000')")
+        for mode in ("quartz", "hue", "eclipse"):
+            page.locator("#mode").select_option(mode)
+            assert page.locator("canvas").evaluate(
+                "c => c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3] > 0"
+            )
+        shot("eclipse")
         assert not missing, missing
         assert not errors, errors[:5]
     finally:
