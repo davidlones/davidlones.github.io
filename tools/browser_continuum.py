@@ -150,11 +150,14 @@ with sync_playwright() as pw:
         page.wait_for_url("**/pages/eclipse.html")
         page.locator("#depth").press("Home")
         page.wait_for_function("document.getElementById('meter').textContent.includes('1.000')")
-        for mode in ("quartz", "hue", "eclipse"):
+        for mode in ("quartz", "hue", "v42", "eclipse"):
             page.locator("#mode").select_option(mode)
-            assert page.locator("canvas").evaluate(
+            assert page.locator("#classic").evaluate(
                 "c => c.getContext('2d').getImageData(c.width/2,c.height/2,1,1).data[3] > 0"
             )
+        for mode in ("mono", "resonant", "lab", "binary"):
+            page.locator("#mode").select_option(mode)
+            page.wait_for_function("/WebGL2|Canvas fallback/.test(document.querySelector('#meter').textContent)")
         shot("eclipse")
         assert not missing, missing
         assert not errors, errors[:5]

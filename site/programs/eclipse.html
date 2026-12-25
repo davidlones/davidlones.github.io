@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#070614">
+<title>Spectral Eclipse · SOL–37</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#03040a;color:#fbf7ff;font:14px system-ui;color-scheme:dark}
+main{min-height:100svh;display:flex;flex-direction:column}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+header,footer,section{position:relative;width:min(100%,1100px);margin:auto;padding:20px clamp(16px,4vw,46px)}
+header,nav,.row,label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-top:0}
+a,summary{color:#ccc4ee;text-decoration:none;cursor:pointer}
+small,output,strong{font:12px monospace;letter-spacing:.12em;color:#d5c6ff}
+section{text-align:center;flex:1;min-height:420px;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;padding:6px 0}
+canvas{z-index:-1}
+h1{font:normal clamp(26px,4vw,45px) Georgia;letter-spacing:.06em;margin:0}
+output{display:block;font-size:11px}
+footer{margin-bottom:0;max-width:820px}
+nav{justify-content:center;flex-wrap:wrap}
+button,select{background:#1c1932;border:1px solid #47405e;color:inherit;border-radius:24px;padding:11px 17px;font:inherit;cursor:pointer}
+button:hover,select:hover{background:#353051}
+#pick{color:#160c25;background:#ddccff}
+.row{margin:18px 0;flex-wrap:wrap}
+label{flex:1;white-space:nowrap}
+input{accent-color:#ceafff;min-width:70px;width:100%}
+audio{width:100%;margin-top:10px}
+p{color:#bfb9d6;line-height:1.6}
+#status{text-align:center;font-size:13px;margin:8px auto;overflow-wrap:anywhere}
+@media(max-width:550px){nav{display:grid;grid-template-columns:1fr 1fr}.row{display:grid;grid-template-columns:1fr}button,select{padding:10px 12px}section{min-height:360px}footer{padding-top:8px}}
+[hidden]{display:none!important}
+section{min-height:clamp(350px,55svh,820px)}
+#scope,#rays{position:static;width:100%;height:auto;z-index:auto}
+#lab{padding:14px 0;border-block:1px solid #26283c;margin-bottom:14px}
+#controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+#controls label{display:grid;grid-template-columns:100px 1fr 35px}
+#readout{white-space:pre-wrap;color:#acccde;line-height:1.6}
+select,button{max-width:100%;min-width:0}
+body.theater header,body.theater footer,body.theater h1,body.theater output{display:none}
+body.theater section{width:100%;height:100vh;height:100dvh;min-height:0;padding:0;flex:none}
+body.theater{cursor:zoom-out;padding:0;overflow:hidden}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid #9ddcff}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+body.theater main{min-height:0}
+html,body,main,section,footer,.row,label{min-width:0}
+#readout{overflow-wrap:anywhere}
+@media(max-width:550px){.row,nav{grid-template-columns:minmax(0,1fr)}nav{grid-template-columns:repeat(2,minmax(0,1fr))}select{font-size:16px;width:100%}strong{letter-spacing:0}section{min-height:300px;min-height:42svh}}
+@media(max-height:540px){section{min-height:230px}header,footer{padding-block:8px}}
+</style>
+<script defer src="/assets/eclipse-orb.js"></script>
+<script defer src="/assets/eclipse-stereo.js"></script>
+<script defer src="/assets/eclipse-optics.js"></script>
+<script defer src="/assets/eclipse.js"></script>
+
+</head>
+<body>
+<main>
+<header><a href="/">← SOL desktop</a><strong>SOL–37 / AUDIO</strong></header>
+<section>
+<h1>Spectral Eclipse</h1>
+<canvas id="lens" hidden aria-label="Binary spectral eclipse"></canvas>
+<canvas id="classic" aria-label="A dark lunar disc bends a star field and reveals three spectral halos"></canvas>
+<output id="meter" aria-live="off"></output>
+</section>
+<footer>
+<nav aria-label="Signal source">
+<button id="pick">Open audio</button><input id="file" type="file" accept="audio/*" hidden>
+<button id="mic">Microphone</button><button id="demo">Preview</button>
+<button id="desktop" hidden>Host audio</button><button id="still">Silence</button><button id="full">Fullscreen</button><button id="freeze">Freeze</button>
+</nav>
+<audio controls playsinline hidden></audio>
+<p id="status" role="status">Silent preview · Audio stays on this device</p>
+<div class="row">
+<select id="mode" aria-label="Rendering mode">
+<option value="eclipse">Spectral Eclipse · Classic</option>
+<option value="binary">Spectral Eclipse · Binary</option>
+<option value="mono">Spectral Eclipse · Mono</option>
+<option value="resonant">Spectral Eclipse · Resonance</option>
+<option value="lab">Optical Laboratory</option>
+<option value="v42">Authentic Quartz v4.2 · Reconstruction</option>
+<option value="quartz">Quartz · RGB circles</option>
+<option value="hue">HUE · Classic orb</option>
+</select>
+<label>AM depth <input id="depth" type="range" min="0" max="65" value="34"><span id="pct">34%</span></label>
+</div>
+<details id="lab"><summary>Optical laboratory &amp; presets</summary>
+<pre id="readout"></pre><canvas width="720" height="134" id="scope" aria-label="Left and right waveforms and spectrum"></canvas>
+<details id="diagram"><summary>Inspect ray path · Earth to Sun</summary>
+<canvas id="rays" width="720" height="180"></canvas>
+<label>Ray height<input id="ray" type="range" min="-100" max="100" value="45"></label></details>
+<div class="row"><select id="quality" aria-label="Spectral samples"><option value="0">Adaptive</option><option value="3">3 · Basic</option><option value="16">16 · Standard</option><option value="48">48 · Enhanced</option></select>
+<select id="rest" aria-label="Resting corona"><option value="0">Spectral</option><option value="1">White</option><option value="2">Minimal</option><option value="3">Faint refraction</option></select>
+<select id="fft" aria-label="FFT size"><option>4096</option><option>8192</option><option>16384</option><option>32768</option></select></div>
+<div id="controls"></div>
+<p>Set wavelength to 0 for all colors. Calibration shifts frequency boundaries together. The extreme purple tails are artistic. The analyzer maps only 20 Hz to the lower of 20 kHz and Nyquist.</p>
+<nav><button id="save">Save preset</button><button id="load">Load preset</button><button id="reset">Reset optics</button></nav></details>
+<details><summary>How the light responds</summary>
+<p>Binary mode bends rays from a white sun around two dark centers. Wavelength separation is an artistic extension of achromatic gravity. Tap the fullscreen view to return. Classic mode uses a lunar silhouette. The smoothed audio envelope increases the apparent mass and radius together. Stars shift outward around the disc. This is an artistic lens model. AM depth controls the size change, with zero locking the radius.</p>
+<p>Authentic Quartz v4.2 is a browser reconstruction. Three radii share one color. Gaussian highlights, Sunbeams and Lenticular Halo approximate the original filters.</p>
+<p>Quartz reinterprets Sol v4.2 with three concentric lights. Sixteen frequency bands feed red (0–4), green (5–9) and blue (10–15). Sudden rises brighten the rays. HUE blends the three colors into one orb. Eclipse hides the light source and leaves the halo visible.</p>
+<p>Preview supplies silent motion. Choose a file for local playback or use the microphone without speaker monitoring. Preview releases either source. Freeze holds the image only.</p>
+</details>
+</footer>
+</main>
+</body>
+</html>

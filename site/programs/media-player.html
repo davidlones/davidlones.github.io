@@ -511,13 +511,18 @@
           <span id="playback-line">Idle</span>
           <span id="duration-line">Duration: --</span>
           <button type="button" id="visualizer-btn" class="utility-pill" aria-label="Cycle visualizer mode">Vis: Off</button>
+          <button type="button" id="eclipse-btn" class="utility-pill">Eclipse</button>
           <button type="button" id="music-mode-btn" class="utility-pill" aria-label="Open music-only visualizer mode">Music</button>
         </div>
       </footer>
     </section>
   </main>
 
-  <script src="/assets/hue-visualizer.js"></script>
+  <dialog id="eclipse-panel" style="background:#070614;color:white;border:0;padding:6px;width:96vw;max-width:96vw">
+    <form method="dialog"><button>Return to player</button></form>
+    <iframe title="Spectral Eclipse" allow="fullscreen; microphone; autoplay" style="width:100%;height:80vh;height:80dvh;border:0"></iframe>
+  </dialog>
+  <script src="/assets/hue-visualizer.js?v=eclipse1"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const directSrc = params.get("src") || "";
@@ -550,11 +555,20 @@
     try {
       hueVisualizer = window.createHueVisualizer?.({
         canvas: audioVisualizerCanvas,
+        onAnalysisReady: node => { window.solEclipseBus = node; window.dispatchEvent(new Event('sol-eclipse-ready')); },
         mediaEls: [audioPlayer, player]
       }) || visualizerFallback;
     } catch (err) {
       console.warn("Media player visualizer disabled", err);
     }
+    const eclipsePanel = document.getElementById('eclipse-panel');
+    const eclipseFrame = eclipsePanel.querySelector('iframe');
+    document.getElementById('eclipse-btn').onclick = () => {
+      hueVisualizer.unlock().catch(() => {});
+      eclipseFrame.src = '/programs/eclipse.html#host';
+      eclipsePanel.showModal();
+    };
+    eclipsePanel.onclose = () => eclipseFrame.src = 'about:blank';
     const BRIDGE_MIN_LEVEL = 0.012;
     let bridgeRaf = 0;
 
