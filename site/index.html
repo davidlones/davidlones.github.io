@@ -2101,6 +2101,7 @@
     <a href="/chat/">Sol chat console</a>
     <a href="/dashboard/">AI dashboard</a>
     <a href="/programs/logbook.html">Public logbook</a>
+    <a href="/programs/eclipse.html">Spectral Eclipse</a>
     <a href="/programs/media-player.html">Media player</a>
     <a href="/programs/star-map.html">Interactive star map</a>
     <a href="/start">START — Software Transient Array Radio Telescope</a>
@@ -2191,6 +2192,10 @@
     <a class="icon" style="left:16px; top:586px;" href="#" aria-label="Open Public Logbook" data-program="logbook" data-desktop-group="system" data-desktop-order="5" data-tinylytics-event="desktop.open" data-tinylytics-event-value="logbook">
       <img alt="Logbook" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2748%27%20height%3D%2748%27%20viewBox%3D%270%200%2048%2048%27%3E%3Crect%20width%3D%2748%27%20height%3D%2748%27%20fill%3D%27%23071a34%27/%3E%3Crect%20x%3D%274%27%20y%3D%277%27%20width%3D%2740%27%20height%3D%2728%27%20fill%3D%27%230b1830%27%20stroke%3D%27%234ef0b7%27/%3E%3Crect%20x%3D%277%27%20y%3D%2710%27%20width%3D%2734%27%20height%3D%2722%27%20fill%3D%27%2302050d%27%20stroke%3D%27%231f446c%27/%3E%3Ctext%20x%3D%279%27%20y%3D%2718%27%20font-size%3D%277%27%20font-family%3D%27monospace%27%20fill%3D%27%23ffd15c%27%3E%23public%3C/text%3E%3Ctext%20x%3D%279%27%20y%3D%2726%27%20font-size%3D%277%27%20font-family%3D%27monospace%27%20fill%3D%27%234ef0b7%27%3E%26lt%3Bsol%26gt%3B%3C/text%3E%3Ctext%20x%3D%279%27%20y%3D%2732%27%20font-size%3D%276%27%20font-family%3D%27monospace%27%20fill%3D%27%23d8e8ff%27%3Elogbook%3C/text%3E%3Crect%20x%3D%2713%27%20y%3D%2737%27%20width%3D%2722%27%20height%3D%274%27%20fill%3D%27%23505f79%27%20stroke%3D%27%23000%27/%3E%3C/svg%3E">
       <span>Logbook</span>
+    </a>
+    <a class="icon" style="left:236px; top:700px;" href="#" aria-label="Open Spectral Eclipse" data-program="eclipse" data-desktop-group="system" data-desktop-order="6.5">
+      <img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='21' fill='%237568eb'/%3E%3Ccircle cx='24' cy='24' r='18' fill='%23ffb370'/%3E%3Ccircle cx='25' cy='25' r='17' fill='%2307091b'/%3E%3Ccircle cx='12' cy='12' r='4' fill='white'/%3E%3C/svg%3E">
+      <span>Spectral Eclipse</span>
     </a>
     <a class="icon" style="left:16px; top:700px;" href="#" aria-label="Open Media Player" data-program="media-player" data-desktop-group="system" data-desktop-order="6" data-tinylytics-event="desktop.open" data-tinylytics-event-value="media-player">
       <img alt="Media Player" src="data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%2748%27%20height%3D%2748%27%20viewBox%3D%270%200%2048%2048%27%3E%3Crect%20width%3D%2748%27%20height%3D%2748%27%20fill%3D%27%23171a2e%27/%3E%3Crect%20x%3D%276%27%20y%3D%279%27%20width%3D%2736%27%20height%3D%2722%27%20fill%3D%27%23080c18%27%20stroke%3D%27%237a8dff%27/%3E%3Cpolygon%20points%3D%2720%2C15%2032%2C20%2020%2C25%27%20fill%3D%27%23ffd36e%27/%3E%3Crect%20x%3D%2710%27%20y%3D%2735%27%20width%3D%2728%27%20height%3D%274%27%20fill%3D%27%234f5f7f%27%20stroke%3D%27%23000%27/%3E%3Ccircle%20cx%3D%2714%27%20cy%3D%2737%27%20r%3D%271.5%27%20fill%3D%27%238df0c2%27/%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%2737%27%20r%3D%271.5%27%20fill%3D%27%23ffd36e%27/%3E%3C/svg%3E">
@@ -2544,6 +2549,10 @@
             <strong>Public Logbook</strong>
             <span>Read live shared notes and public system activity.</span>
           </button>
+          <button class="start-card" type="button" data-program="eclipse">
+            <strong>Spectral Eclipse</strong>
+            <span>Visualize local audio, microphone input or the desktop orb.</span>
+          </button>
           <button class="start-card" type="button" data-program="media-player" data-tinylytics-event="menu.launch" data-tinylytics-event-value="media-player">
             <strong>Media Player</strong>
             <span>Jump into audio and video without hunting across icons.</span>
@@ -2887,8 +2896,9 @@
 
 <button id="screensaver-audio-resume" type="button" hidden>Tap for sound</button>
 <script id="assistant-default-answers" type="application/json">{"version": 1, "generated_at": "2026-10-03T05:03:48.431286+00:00", "expires_at": 1791090228431.2861, "sources": ["/README.md", "/site-index.json", "/index.html"], "answers": {"what is sol": {"message": "Sol is David's local-first archive and assistant. Sol-37 brings together writing, research, software experiments, media, and technology projects in a retro desktop. Open an icon to explore, use the archive browser at /sitemap.html, or ask the assistant about the page you're reading.", "grounded": true}, "what are the main parts of this archive": {"message": "The archive includes writing and research, software and simulation projects, audio and video, and technical documentation. The desktop and Start menu open individual projects; /sitemap.html is the full archive browser. Sol Assistant provides conversational access, while the Site Server Manual explains the site's operation.", "grounded": true}, "how does this site work": {"message": "Sol-37 serves a collection of static pages inside a Windows-style desktop. Icons and the Start menu open pages or embedded programs. Local services add chat, voice, search, media playlists, and other live features. For details, open the Site Server Manual at /site-server.html.", "grounded": true}, "what can i open from here": {"message": "Use a desktop icon or the Start menu. Current destinations include David Lones \u2014 Parker County Technology Support, Site Map \u2014 Archive Directory, Sol Assistant \u2014 Cognitive Buddy, Star Map \u2014 StarFinder II, Public Logbook \u2014 IRC Relay, Media Player \u2014 Video Loop, Radio Observatory \u2014 Sol Site Receiver, Stardate Console \u2014 Chronology Lab, DOSBox \u2014 C:\\\\WINDOWS\\\\, Barn Swallow Pad \u2014 Contact Console, AirBits \u2014 Acoustic File Modem, Clippy 98 \u2014 Independent Microsoft Agent. Browse /sitemap.html for the full catalog.", "grounded": true}, "what changed on the site recently": {"message": "The public index checked on 2026-10-03 lists these recently modified desktop pages:\n\u2022 2026-10-01: David Lones | Parker County Technology Support (/services/index.html)\n\u2022 2026-08-30: Sol T-Dongle Universal Node | Sol-37 (/sol-tdongle.html)\n\u2022 2026-08-27: Local AI Dashboard (/dashboard/index.html)\n\u2022 2026-08-18: Radio Observatory (/programs/radio.html)\n\nThese are indexed modification dates, not a claim that each page was newly published. Open the Site Server Manual for how the site works, or the archive browser at /sitemap.html for the full catalog.", "grounded": true}, "what is new in the archive": {"message": "The public index checked on 2026-10-03 lists these recently modified desktop pages:\n\u2022 2026-10-01: David Lones | Parker County Technology Support (/services/index.html)\n\u2022 2026-08-30: Sol T-Dongle Universal Node | Sol-37 (/sol-tdongle.html)\n\u2022 2026-08-27: Local AI Dashboard (/dashboard/index.html)\n\u2022 2026-08-18: Radio Observatory (/programs/radio.html)\n\nThese are indexed modification dates, not a claim that each page was newly published. Open the Site Server Manual for how the site works, or the archive browser at /sitemap.html for the full catalog.", "grounded": true}}}</script>
-<script src="/assets/sol-resident.js?v=4"></script>
-<script src="/assets/hue-visualizer.js?v=20261004-audio-gesture"></script>
+<script src="/assets/eclipse-orb.js"></script>
+<script src="/assets/sol-resident.js?v=5"></script>
+<script src="/assets/hue-visualizer.js?v=eclipse1"></script>
 <script>
 (function(){
   // ---------- Helpers ----------
@@ -2922,6 +2932,9 @@
       file: 'programs/logbook.html',
       width: 920,
       height: 620
+    },
+    {
+      id: 'eclipse', title: 'Spectral Eclipse', file: 'programs/eclipse.html', width: 960, height: 780
     },
     {
       id: 'media-player',
@@ -3150,7 +3163,8 @@
   const assistantVisualizer = window.createHueVisualizer({
     canvas: assistantOrbCanvas,
     mediaEls: assistantVisualizerMediaEls,
-    variant: 'multiversal'
+    variant: 'multiversal',
+    onAnalysisReady: node => { window.solEclipseBus = node; window.dispatchEvent(new Event('sol-eclipse-ready')); }
   });
 
   function assistantSpeechPlaybackEl() {
@@ -9862,6 +9876,7 @@
   $('#win-terminal').addEventListener('click', () => input.focus());
   if (!window.SOL_STATIC_ARCHIVE && window.mountSolResident) {
     resident = window.mountSolResident({
+      visualizer: assistantVisualizer,
       state: assistantState, root: assistantRoot, bubble: assistantBubble, input: assistantInput,
       windows: managedWindows, focused: topVisibleManagedWindow,
       target: win => currentEmbeddedTarget(win) || sanitizeShareTarget(rawTargetUrlForWindow(win)),

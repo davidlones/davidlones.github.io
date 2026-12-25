@@ -22,6 +22,7 @@ window.mountSolResident = function mountSolResident(shell) {
       <details><summary>Recent windows</summary><div id="orb-recent"></div></details>
     </div>
     <div data-view="voice" hidden>
+      <label>Rendering<select id="orb-render" aria-label="Orb rendering"><option value="default">Original orb</option><option value="eclipse">Spectral Eclipse</option><option value="v42">Quartz v4.2 reconstruction</option></select></label>
       <label>Public voice<select id="orb-voice"><option value="">Default desktop audio</option></select></label>
       Selected voices create temporary SOL recordings. Anyone with a recording link can listen.
       <label>Playback speed<select id="orb-rate"><option>0.75</option><option selected>1</option><option>1.25</option><option>1.5</option><option>2</option></select></label>
@@ -624,6 +625,7 @@ window.mountSolResident = function mountSolResident(shell) {
       await shell.speak(text,{force:true,voice:voice.value});
     } catch (e) { report(e.message); }
   }
+  $('orb-render').onchange = e => shell.visualizer?.setOrbMode?.(e.target.value);
   $('orb-preview').onclick = () => say('This is Sol. Your desktop voice is ready.');
   $('orb-replay').onclick = () => say($('assistant-message').textContent);
   $('orb-page').onclick = () => shell.read();

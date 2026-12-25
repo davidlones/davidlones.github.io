@@ -395,6 +395,7 @@
         <div id="status" class="status">No audio selected yet.</div>
         <div class="controls">
           <button id="play-toggle" class="control" type="button">Play</button>
+          <select id="orb-render" aria-label="Orb rendering"><option value="default">Original orb</option><option value="eclipse">Spectral Eclipse</option><option value="v42">Quartz v4.2 reconstruction</option></select>
           <a id="classic-link" class="control secondary" href="/programs/media-player.html">Open in classic media player</a>
         </div>
         <p class="meta" id="meta">Pass <code>?src=/audio/file.mp3&amp;title=Name</code> to load a specific site audio file.</p>
@@ -440,7 +441,8 @@
     </section>
   </div>
 
-  <script src="/assets/hue-visualizer.js?v=20260606a"></script>
+  <script src="/assets/eclipse-orb.js"></script>
+<script src="/assets/hue-visualizer.js?v=eclipse1"></script>
   <script>
     const params = new URLSearchParams(window.location.search);
     const src = String(params.get("src") || "").trim();
@@ -466,6 +468,7 @@
       canvas: document.getElementById("orb-canvas"),
       mediaEl: audioEl,
     });
+    document.getElementById('orb-render').onchange = e => visualizer?.setOrbMode?.(e.target.value);
     const BRIDGE_MIN_LEVEL = 0.012;
     let bridgeRaf = 0;
 

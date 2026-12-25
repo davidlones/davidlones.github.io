@@ -193,6 +193,7 @@
       freq = new Uint8Array(analyser.frequencyBinCount);
       timeData = new Uint8Array(analyser.fftSize);
       started = true;
+      options.onAnalysisReady?.(analyser);
       return true;
     }
 
@@ -502,6 +503,10 @@
         canvas.height = pixelHeight;
       }
       orbCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (orbMode !== 'default') {
+        const {low,mid,high} = getBands();
+        return drawAlternate(orbCtx,w,h,ampCurve,[low,mid,high]);
+      }
       const cx = w * 0.5;
       const cy = h * 0.5;
       const minDim = Math.min(w, h);
@@ -784,6 +789,18 @@
       ctx.globalCompositeOperation = "source-over";
     }
 
+    let orbMode = 'default';
+    let transient;
+    function drawAlternate(context,w,h,amp,levels) {
+      context.clearRect(0,0,w,h);
+      context.save();
+      context.translate(w/2,h/2);
+      const pins = transient(levels);
+      window.EclipseOrb.draw(context,orbMode,Math.min(w,h)*(.23+.09*clamp01(amp*4)),
+        levels.map((v,i) => clamp01(v+.45*pins[i])),t/60);
+      context.restore();
+    }
+
     function draw() {
       rafId = window.requestAnimationFrame(draw);
       resize();
@@ -802,7 +819,7 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      if (!started && variant !== "multiversal") {
+      if (!started && variant !== "multiversal" && orbMode === "default") {
         if (transparentBackground) return;
         ctx.fillStyle = "rgba(255,255,255,0.15)";
         ctx.beginPath();
@@ -813,6 +830,7 @@
 
       const amp = getAmplitudeRms();
       const { low, mid, high } = getBands();
+      if (orbMode !== 'default' && !orbCtx) return drawAlternate(ctx,w,h,amp,[low,mid,high]);
       const breath = 0.5 + 0.5 * Math.sin(t * 0.02);
       if (variant === "multiversal") {
         smoothedAmp = smoothedAmp * 0.84 + amp * 0.16;
@@ -1234,6 +1252,11 @@
 
     return {
       unlock,
+      setOrbMode(mode) {
+        if (!window.EclipseOrb || !['default','eclipse','v42'].includes(mode)) return;
+        transient = window.EclipseOrb.processor();
+        orbMode = mode;
+      },
       setOutputMuted,
       setMediaMuted,
       getCurrentLevel() {

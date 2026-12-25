@@ -58,7 +58,8 @@ def main():
                 result = subprocess.run(['node', '--check', '--input-type=module'], input=script, text=True, capture_output=True)
                 if result.returncode: errors.append(f'{current}: {result.stderr[:500]}')
                 scripts += 1
-    for name in ['pages/archive-mode.js', 'pages/eclipse.js', 'assets/hue-visualizer.js']:
+    for name in ['pages/archive-mode.js', 'pages/eclipse.js', 'assets/eclipse-stereo.js',
+                 'assets/eclipse-optics.js', 'assets/eclipse-orb.js', 'assets/hue-visualizer.js']:
         subprocess.run(['node', '--check', str(out / name)], check=True)
     for p in out.rglob('*'):
         assert not p.is_symlink(), f'Pages artifact contains symlink: {p}'
